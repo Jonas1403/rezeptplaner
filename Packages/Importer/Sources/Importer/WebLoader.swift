@@ -2,7 +2,7 @@ import Foundation
 
 /// Lädt Seiten und Bilder mit Größenlimit und übersetzt Netzwerkfehler.
 struct WebLoader: Sendable {
-    private let session: URLSession = {
+    private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 60
@@ -13,7 +13,7 @@ struct WebLoader: Sendable {
         var request = URLRequest(url: url)
         request.setValue("de-DE,de;q=0.9,en;q=0.5", forHTTPHeaderField: "Accept-Language")
         do {
-            let (bytes, response) = try await session.bytes(for: request, delegate: RedirectGuard())
+            let (bytes, response) = try await Self.session.bytes(for: request, delegate: RedirectGuard())
             if let http = response as? HTTPURLResponse { try Self.check(http) }
             guard response.expectedContentLength <= Int64(maxBytes) else { throw ImportError.tooLarge }
             var data = Data()

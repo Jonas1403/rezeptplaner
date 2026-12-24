@@ -1,0 +1,69 @@
+import Core
+import DesignSystem
+import PhotosUI
+import SwiftUI
+
+/// Auswahl der Quelle: Link oder Text, Screenshot oder ein leeres Rezept.
+struct ImportInputView: View {
+    @Bindable var model: ImportModel
+    @State private var photo: PhotosPickerItem?
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Link oder Rezepttext", text: $model.input, axis: .vertical)
+                    .lineLimit(3...10)
+                    .autocorrectionDisabled()
+                    .frame(minHeight: TapTarget.minimum)
+                // Der Aufruf kann außerhalb des Main Actors kommen.
+                PasteButton(payloadType: String.self) { @Sendable texts in
+                    let text = texts.joined(separator: "\n")
+                    Task { @MainActor in model.paste(text) }
+                }
+                .tint(AppColor.accentFill)
+                .frame(minHeight: TapTarget.minimum)
+                rowButton("Rezept lesen", systemImage: "text.viewfinder") { model.importInput() }
+                    .disabled(!model.canImport)
+            } header: {
+                SectionTitle("Link oder Text")
+            } footer: {
+                Text("Instagram-Links lassen sich nicht laden. Kopiere stattdessen den Text des Beitrags oder wähle einen Screenshot aus.")
+            }
+
+            Section {
+                PhotosPicker(selection: $photo, matching: .images) {
+                    rowLabel("Screenshot auswählen", systemImage: "photo")
+                }
+            } header: {
+                SectionTitle("Screenshot")
+            } footer: {
+                Text("Der Text wird auf deinem Gerät erkannt.")
+            }
+
+            Section {
+                rowButton("Leeres Rezept anlegen", systemImage: "square.and.pencil") { model.createManually() }
+            } header: {
+                SectionTitle("Selbst eintragen")
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            photo = nil
+            model.start {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { throw ImportError.unreadableImage }
+                return .image(data)
+            }
+        }
+    }
+
+    private func rowButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { rowLabel(title, systemImage: systemImage) }
+    }
+
+    private func rowLabel(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+}

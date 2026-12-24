@@ -47,12 +47,21 @@ enum NumberScanner {
             if !decimals.isEmpty {
                 let end = rest[decimals.endIndex...]
                 if separator == ".", decimals.count == 3, digits.count <= 3, whole > 0 {
-                    return (whole * 1000 + (Double(decimals) ?? 0), end)
+                    let thousands = whole * 1000 + (Double(decimals) ?? 0)
+                    let fraction = end.first == "," ? end.dropFirst().prefix(while: isDigit) : ""
+                    guard let value = Double("0.\(fraction)"), !fraction.isEmpty else { return (thousands, end) }
+                    return (thousands + value, end[fraction.endIndex...])
                 }
                 return Double("\(digits).\(decimals)").map { ($0, end) }
             }
         }
         return (whole, rest)
+    }
+
+    /// Zahl aus einem Eingabefeld, `nil`, wenn noch etwas anderes darin steht.
+    static func value(of text: String) -> Double? {
+        guard let (value, rest) = scan(text[...]), rest.allSatisfy(\.isWhitespace) else { return nil }
+        return value
     }
 
     /// Ausgeschriebene Zahl am Anfang, etwa "eine halbe" oder "zwei".

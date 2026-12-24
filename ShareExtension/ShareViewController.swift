@@ -56,8 +56,9 @@ final class ShareViewController: UIViewController {
 
         if pending.url == nil, pending.text == nil {
             showMessage("Nichts zum Speichern gefunden", "Teile einen Link oder einen Rezepttext. Bei Bildern hilft der Import in der App.")
+        } else if !PendingImportStore.save(pending) {
+            showMessage("Nicht übernommen", "Der Inhalt konnte nicht gespeichert werden. Kopiere ihn und füge ihn in der App ein.")
         } else {
-            PendingImportStore.save(pending)
             showMessage("Rezept übernommen", "Öffne Rezeptplaner, um es zu prüfen und zu speichern.")
         }
     }
