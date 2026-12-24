@@ -1,5 +1,6 @@
 name: Rezeptplaner
 options:
+  developmentLanguage: de
   bundleIdPrefix: com.jonasknaup
   deploymentTarget:
     iOS: "26.0"
@@ -18,10 +19,13 @@ targets:
     type: application
     platform: iOS
     sources: [App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jonasknaup.Rezeptplaner
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Rezeptplaner
+        CFBundleDevelopmentRegion: de
         UILaunchScreen: {}
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -40,10 +44,13 @@ targets:
     type: app-extension
     platform: iOS
     sources: [ShareExtension]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jonasknaup.Rezeptplaner.ShareExtension
     info:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Rezept speichern
+        CFBundleDevelopmentRegion: de
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

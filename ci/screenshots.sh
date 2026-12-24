@@ -8,7 +8,7 @@ shot() { # name appearance textsize tab
   xcrun simctl ui "$UDID" appearance "$2"
   xcrun simctl ui "$UDID" content_size "$3"
   xcrun simctl terminate "$UDID" "$APP" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$APP" -demoData -tab "$4" >/dev/null
+  xcrun simctl launch "$UDID" "$APP" -demoData -tab "$4" -AppleLanguages "(de)" -AppleLocale de_DE >/dev/null
   sleep 4
   xcrun simctl io "$UDID" screenshot "out/$1.png"
 }

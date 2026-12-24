@@ -12,10 +12,7 @@ struct RezeptplanerApp: App {
     init() {
         let demo = ProcessInfo.processInfo.arguments.contains("-demoData")
         do {
-            container = try ModelContainer(
-                for: Recipe.self, PlannedMeal.self,
-                configurations: ModelConfiguration(isStoredInMemoryOnly: demo)
-            )
+            container = try Persistence.makeContainer(inMemory: demo)
         } catch {
             fatalError("Datenspeicher konnte nicht geöffnet werden: \(error)")
         }
@@ -52,13 +49,17 @@ private struct RootView: View {
             Tab("Woche", systemImage: "calendar", value: AppTab.week) { WeekPlanView() }
             Tab("Einkauf", systemImage: "cart", value: AppTab.shopping) { ShoppingListView() }
         }
-        .sheet(item: $importRequest) { request in
+        .sheet(item: $importRequest, onDismiss: openPendingImport) { request in
             ImportView(pending: request.pending)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active, let pending = PendingImportStore.take() {
-                importRequest = ImportRequest(pending: pending)
-            }
+            if phase == .active { openPendingImport() }
         }
+    }
+
+    /// Ein offener Import wird nicht verdrängt, der neue folgt nach dem Schließen.
+    private func openPendingImport() {
+        guard importRequest == nil, let pending = PendingImportStore.take() else { return }
+        importRequest = ImportRequest(pending: pending)
     }
 }

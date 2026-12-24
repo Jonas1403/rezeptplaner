@@ -8,6 +8,10 @@ Maßgeblich ist der Code in `Packages/Core/Sources/Core`. Änderungen nur durch 
 - `Ingredient`: Name, Menge, `IngredientUnit`.
 - `RecipeStep`: Text, optionaler Timer, optionaler `ThermoStep`.
 - `ThermoStep`: Temperatur, Stufe, Dauer, Linkslauf, Zubehör.
+- `ShoppingCheck` (SwiftData): abgehakte Position der berechneten Liste (`itemKey`, `weekStart`, `amount`).
+- `ManualShoppingItem` (SwiftData): von Hand ergänzte Position.
+- `Recipe` und `RecipeDraft` haben ein optionales Bild (`imageData`). Löschen eines Rezepts löscht seine `PlannedMeal`.
+- `Persistence.makeContainer(inMemory:)` erzeugt den Speicher, auch für Tests und Previews.
 - `RecipeDraft`: Sendable-Zwischenformat zwischen Import und Persistenz.
 
 ## Import
@@ -19,6 +23,8 @@ Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in d
 ## Öffentliche Einstiegs-Views (Signaturen stabil halten)
 - `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner)
 - `WeekPlanView()`, `ShoppingListView()` (Planner)
+- `RecipeDetailView(recipe:cookDestination:)`, `RecipeEditView(recipe:)` (Planner), beide ohne eigenen Aufruf
+  durch andere Module, nur für die Bibliothek und Screenshots. Der Aufrufer stellt den `NavigationStack`.
 - `ImportView(pending:)` (Importer)
 - `CookModeView(recipe:)` (CookMode), wird von der App in die Bibliothek hineingereicht
 
