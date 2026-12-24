@@ -135,6 +135,16 @@ struct CookTimerTests {
         #expect(store.timers.map(\.id) == [running, otherRecipe])
     }
 
+    @Test func screenshotTimerNeverAsksForPermission() async {
+        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, isFinished: false)
+        #expect(remaining == 70)
+        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, isFinished: true)
+        #expect(store.timer(for: id)?.isFinished(at: clock.now) == true)
+        await store.retryNotifications()
+        #expect(notifier.authorizationRequests == 0)
+        #expect(notifier.scheduled.isEmpty)
+    }
+
     @Test func pausingDuringPermissionRequestSchedulesNothing() async {
         notifier.duringAuthorization = { [store, id] in store.pause(id: id) }
         await store.start(id: id, title: "Kochen", seconds: 60)

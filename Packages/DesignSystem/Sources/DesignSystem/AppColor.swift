@@ -4,9 +4,9 @@ import UIKit
 /// Semantische Farben. Wo möglich Systemfarben; eigene Farben haben Varianten für Hell, Dunkel und „Kontrast erhöhen“.
 public enum AppColor {
     /// Interaktive Elemente, z. B. als `.tint`. Nicht für Text verwenden, der nicht antippbar ist.
-    public static let accent = dynamic(light: 0xB5391C, dark: 0xFF9270, lightHighContrast: 0x8A2610, darkHighContrast: 0xFFB59E)
+    public static let accent = dynamic(light: 0xA33015, dark: 0xFF9270, lightHighContrast: 0x8A2610, darkHighContrast: 0xFFB59E)
     /// Fläche hinter weißer Schrift, z. B. auffällige Buttons. In Hell und Dunkel dunkel genug für Weiß.
-    public static let accentFill = dynamic(light: 0xB5391C, dark: 0xB5391C, lightHighContrast: 0x8A2610, darkHighContrast: 0x8A2610)
+    public static let accentFill = dynamic(light: 0xA33015, dark: 0xA33015, lightHighContrast: 0x8A2610, darkHighContrast: 0x8A2610)
 
     public static let success = dynamic(light: 0x1F7A3D, dark: 0x5FD38A, lightHighContrast: 0x145529, darkHighContrast: 0x9BE8B6)
     public static let warning = dynamic(light: 0x8F5200, dark: 0xFFB84D, lightHighContrast: 0x663A00, darkHighContrast: 0xFFD394)

@@ -22,6 +22,8 @@ struct RezeptplanerApp: App {
         }
         UNUserNotificationCenter.current().delegate = ForegroundNotifications.shared
         if demo { DemoData.insert(into: container.mainContext) }
+        if arguments.contains("-demoImage") { ScreenshotData.addImage(in: container.mainContext) }
+        if arguments.contains("-demoManualItems") { ScreenshotData.addManualItems(in: container.mainContext) }
     }
 
     var body: some Scene {

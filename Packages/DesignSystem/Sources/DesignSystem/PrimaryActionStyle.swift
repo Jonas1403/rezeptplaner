@@ -6,10 +6,27 @@ extension View {
         buttonStyle(.borderedProminent)
             .controlSize(.large)
             .tint(AppColor.accentFill)
+            .labelStyle(PrimaryActionLabelStyle())
+    }
+}
+
+/// In einer `List` färbt der Standardstil das Symbol in der Akzentfarbe, auf `accentFill` wäre es unsichtbar.
+private struct PrimaryActionLabelStyle: LabelStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Spacing.small) {
+            configuration.icon
+                .foregroundStyle(isEnabled ? Color.white : Color.secondary)
+            configuration.title
+        }
     }
 }
 
 #Preview {
-    Button("Kochen starten", systemImage: "play.fill") {}
-        .primaryActionStyle()
+    List {
+        Button("Kochen starten", systemImage: "play.fill") {}
+            .primaryActionStyle()
+    }
+    .tint(AppColor.accent)
 }

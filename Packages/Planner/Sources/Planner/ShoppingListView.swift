@@ -176,33 +176,14 @@ public struct ShoppingListView: View {
 }
 
 private struct ShoppingRow: View {
-    /// Rückt die Herkunft unter den Namen, neben das Häkchen.
-    @ScaledMetric(relativeTo: .title3) private var originInset = 36.0
     let name: String
     let amount: String?
     let origin: String?
     let isChecked: Bool
     let onChange: (Bool) -> Void
 
-    init(name: String, amount: String?, origin: String?, isChecked: Bool, onChange: @escaping (Bool) -> Void) {
-        self.name = name
-        self.amount = amount
-        self.origin = origin
-        self.isChecked = isChecked
-        self.onChange = onChange
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            IngredientRow(name: name, amount: amount, isChecked: binding)
-            if let origin {
-                Text(origin)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, originInset)
-                    .accessibilityLabel("Für \(origin)")
-            }
-        }
+        IngredientRow(name: name, amount: amount, detail: origin, isChecked: binding)
     }
 
     private var binding: Binding<Bool> {

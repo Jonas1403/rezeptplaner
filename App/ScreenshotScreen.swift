@@ -4,6 +4,7 @@ import Importer
 import Planner
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Einzelne Screens für CI-Screenshots, wählbar über `-demoData -screen <name>`.
 enum ScreenshotScreen: String {
@@ -13,10 +14,35 @@ enum ScreenshotScreen: String {
     case importStart = "import"
     case importPreview = "import-preview"
     case importError = "import-error"
+    case importLoading = "import-loading"
 
     static var requested: ScreenshotScreen? {
         guard ProcessInfo.processInfo.arguments.contains("-demoData") else { return nil }
         return UserDefaults.standard.string(forKey: "screen").flatMap(ScreenshotScreen.init)
+    }
+}
+
+enum ScreenshotData {
+    /// Gezeichnetes Beispielbild, damit Karten und Detail auch mit Bild geprüft werden.
+    @MainActor
+    static func addImage(in context: ModelContext) {
+        let newestFirst = FetchDescriptor<Recipe>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        guard let recipe = try? context.fetch(newestFirst).first else { return }
+        let size = CGSize(width: 800, height: 600)
+        recipe.imageData = UIGraphicsImageRenderer(size: size).image { renderer in
+            UIColor(red: 0.86, green: 0.80, blue: 0.70, alpha: 1).setFill()
+            renderer.fill(CGRect(origin: .zero, size: size))
+            for (radius, color) in [(250.0, UIColor.white), (205, UIColor(red: 0.80, green: 0.22, blue: 0.12, alpha: 1))] {
+                color.setFill()
+                renderer.cgContext.fillEllipse(in: CGRect(x: 400 - radius, y: 300 - radius, width: radius * 2, height: radius * 2))
+            }
+        }.jpegData(compressionQuality: 0.8)
+    }
+
+    @MainActor
+    static func addManualItems(in context: ModelContext) {
+        context.insert(ManualShoppingItem(name: "Milch"))
+        context.insert(ManualShoppingItem(name: "Backpapier", isChecked: true))
     }
 }
 
@@ -44,6 +70,9 @@ struct ScreenshotHost: View {
             ImportView(pending: PendingImport(text: Self.sampleText))
         case .importError:
             ImportView(pending: PendingImport(url: URL(string: "https://www.instagram.com/p/beispiel/")))
+        case .importLoading:
+            // Reservierte Testadresse (RFC 5737), antwortet nie.
+            ImportView(pending: PendingImport(url: URL(string: "https://192.0.2.1/rezept")))
         }
     }
 

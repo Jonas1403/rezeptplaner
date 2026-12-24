@@ -42,5 +42,7 @@ struct WeekSwitcher: View {
                 .frame(minWidth: TapTarget.minimum, minHeight: TapTarget.minimum)
                 .contentShape(Rectangle())
         }
+        // VoiceOver liest den geänderten Wert nach dem Tippen vor.
+        .accessibilityValue(week.title())
     }
 }

@@ -1,6 +1,7 @@
 import Accessibility
 import Core
 import DesignSystem
+import Foundation
 import SwiftUI
 
 /// Kochmodus: ein Schritt pro Seite. Der Aufrufer stellt den `NavigationStack`.
@@ -52,6 +53,9 @@ public struct CookModeView: View {
                 // Zurück aus den Einstellungen: Mitteilungen könnten jetzt erlaubt sein.
                 if phase == .active { Task { await store.retryNotifications() } }
             }
+            #if DEBUG
+            .onAppear(perform: placeScreenshotTimer)
+            #endif
             .onDisappear { store.removeFinished(among: stepIDs) }
     }
 
@@ -151,6 +155,22 @@ public struct CookModeView: View {
     }
 
     // MARK: Timer
+
+    #if DEBUG
+    /// `-screenshotTimer running|finished` zeigt den Timer des aktuellen Schritts in diesem Zustand.
+    private func placeScreenshotTimer() {
+        guard let state = UserDefaults.standard.string(forKey: "screenshotTimer"),
+              ["running", "finished"].contains(state),
+              recipe.steps.indices.contains(progress.index),
+              let seconds = timerSeconds(for: recipe.steps[progress.index]) else { return }
+        store.placeForScreenshot(
+            id: recipe.steps[progress.index].id,
+            title: recipe.title,
+            seconds: seconds,
+            isFinished: state == "finished"
+        )
+    }
+    #endif
 
     private var stepIDs: Set<UUID> {
         Set(recipe.steps.map(\.id))

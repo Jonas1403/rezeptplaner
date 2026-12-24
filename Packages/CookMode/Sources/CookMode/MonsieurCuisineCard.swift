@@ -11,6 +11,7 @@ struct MonsieurCuisineCard: View {
         var id: String { name }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let advice: ThermoAdvice
     /// Standardmäßig eingeklappt. `-expandMonsieurCuisine YES` klappt die Karte für CI-Screenshots auf.
     @State private var isExpanded = UserDefaults.standard.bool(forKey: "expandMonsieurCuisine")
@@ -50,10 +51,12 @@ struct MonsieurCuisineCard: View {
                     .font(.subheadline.weight(.semibold))
                 Label(verdictText, systemImage: verdictSymbol)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    // `.secondary` wäre im Label der DisclosureGroup eine blasse Akzentfarbe.
+                    .foregroundStyle(Color.primary)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
         .padding(Spacing.large)
@@ -64,10 +67,23 @@ struct MonsieurCuisineCard: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             heading(suggestion.origin == .recipe ? "Einstellung aus dem Rezept" : "Vorschlag nach Herstellerangaben")
             ForEach(rows(for: suggestion)) { row in
-                LabeledContent(row.name, value: row.value)
-                    .accessibilityElement(children: .combine)
+                rowLayout {
+                    Text(row.name)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer(minLength: 0)
+                    }
+                    Text(row.value)
+                        .fontWeight(.semibold)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xSmall))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.medium))
     }
 
     private func rows(for suggestion: ThermoSuggestion) -> [Row] {
@@ -94,17 +110,28 @@ struct MonsieurCuisineCard: View {
     }
 
     private func sourceLinks(_ sources: [ManualSource]) -> some View {
-        DisclosureGroup("Quellen: Anleitungen des Herstellers") {
+        DisclosureGroup {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(sources, id: \.self) { source in
                     if let url = URL(string: source.url) {
-                        Link("\(source.model), Seite \(source.page)", destination: url)
-                            .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                        Link(destination: url) {
+                            tappable(Text("\(source.model), Seite \(source.page)"))
+                        }
                     }
                 }
             }
+        } label: {
+            tappable(Text("Quellen: Anleitungen des Herstellers"))
         }
         .font(.footnote)
+    }
+
+    /// Muss ins Label: Ein Rahmen um Button oder Link vergrößert die Trefferfläche nicht.
+    private func tappable(_ text: Text) -> some View {
+        text
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
     }
 
     private func heading(_ text: String) -> some View {

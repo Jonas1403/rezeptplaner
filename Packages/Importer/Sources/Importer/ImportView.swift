@@ -19,7 +19,7 @@ public struct ImportView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Schließen") {
+                        Button("Schließen", systemImage: "xmark") {
                             if model.hasUnsavedChanges { asksToDiscard = true } else { dismiss() }
                         }
                     }
@@ -56,7 +56,7 @@ public struct ImportView: View {
                 .navigationTitle("Rezept hinzufügen")
         case .preview:
             ImportPreviewView(draft: $model.draft)
-                .navigationTitle(model.isManual ? "Neues Rezept" : "Rezept prüfen")
+                .navigationTitle(model.isManual ? "Neues Rezept" : "Prüfen")
         }
     }
 

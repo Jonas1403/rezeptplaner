@@ -126,35 +126,6 @@ struct ImportPreviewView: View {
     }
 }
 
-struct SectionTitle: View {
-    private let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .font(AppFont.sectionTitle)
-            .foregroundStyle(.primary)
-            .textCase(nil)
-    }
-}
-
-private struct ProblemText: View {
-    private let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Label(text, systemImage: "exclamationmark.triangle")
-            .font(.footnote)
-            .foregroundStyle(AppColor.warning)
-    }
-}
-
 private struct IngredientEditRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var field: PreviewDraft.IngredientField
@@ -166,6 +137,7 @@ private struct IngredientEditRow: View {
             quantityLayout {
                 TextField("Menge", text: $field.amount.text)
                     .keyboardType(.decimalPad)
+                    .accessibilityLabel(spokenLabel("Menge"))
                     .frame(minHeight: TapTarget.minimum)
                 Picker("Einheit", selection: $field.unit) {
                     Text("Ohne Einheit").tag(IngredientUnit?.none)
@@ -175,12 +147,18 @@ private struct IngredientEditRow: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .accessibilityLabel(spokenLabel("Einheit"))
                 .frame(minHeight: TapTarget.minimum)
             }
             if let problem = field.problem {
                 ProblemText(problem)
             }
         }
+    }
+
+    /// Nennt die Zutat mit, damit sich die Felder der Zeilen beim Vorlesen unterscheiden.
+    private func spokenLabel(_ label: String) -> String {
+        field.name.allSatisfy(\.isWhitespace) ? label : "\(label), \(field.name)"
     }
 
     private var quantityLayout: AnyLayout {

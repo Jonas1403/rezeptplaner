@@ -5,17 +5,21 @@ public struct IngredientRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let name: String
     private let amount: String?
+    private let detail: String?
     private let isChecked: Binding<Bool>?
 
     public init(name: String, amount: String? = nil) {
         self.name = name
         self.amount = amount
+        self.detail = nil
         self.isChecked = nil
     }
 
-    public init(name: String, amount: String? = nil, isChecked: Binding<Bool>) {
+    /// - Parameter detail: Zweite Zeile unter dem Namen, z. B. die Rezepte, für die die Zutat gebraucht wird.
+    public init(name: String, amount: String? = nil, detail: String? = nil, isChecked: Binding<Bool>) {
         self.name = name
         self.amount = amount
+        self.detail = detail
         self.isChecked = isChecked
     }
 
@@ -28,12 +32,20 @@ public struct IngredientRow: View {
                     Image(systemName: isChecked.wrappedValue ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(isChecked.wrappedValue ? AppColor.success : Color.secondary)
-                    content(checked: isChecked.wrappedValue)
+                    VStack(alignment: .leading, spacing: 0) {
+                        content(checked: isChecked.wrappedValue)
+                        if let detail {
+                            Text(detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(spokenText)
+            .accessibilityLabel([spokenText, detail].compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(isChecked.wrappedValue ? "Abgehakt" : "Offen")
         } else {
             content(checked: false)
@@ -76,6 +88,6 @@ public struct IngredientRow: View {
     List {
         IngredientRow(name: "Rote Linsen", amount: "250 g")
         IngredientRow(name: "Salz")
-        IngredientRow(name: "Zitronen", amount: "2 Stk.", isChecked: $isChecked)
+        IngredientRow(name: "Zitronen", amount: "2 Stk.", detail: "Linsensuppe", isChecked: $isChecked)
     }
 }

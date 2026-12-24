@@ -1,5 +1,4 @@
 import Core
-import DesignSystem
 import Foundation
 import SwiftData
 import SwiftUI
@@ -99,21 +98,5 @@ private struct RecipeDeletionAlert: ViewModifier {
         } catch {
             saveError = error.localizedDescription
         }
-    }
-}
-
-/// Überschrift eines Listenabschnitts.
-struct SectionTitle: View {
-    let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .font(AppFont.sectionTitle)
-            .foregroundStyle(.primary)
-            .textCase(nil)
     }
 }

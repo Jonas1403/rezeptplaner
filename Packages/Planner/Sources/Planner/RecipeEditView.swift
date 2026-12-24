@@ -63,12 +63,12 @@ public struct RecipeEditView: View {
         }
         .environment(\.editMode, $editMode)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Rezept bearbeiten")
+        .navigationTitle("Bearbeiten")
         .navigationBarTitleDisplayMode(.inline)
         .interactiveDismissDisabled(hasChanges)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen") {
+                Button("Abbrechen", systemImage: "xmark") {
                     if hasChanges { asksToDiscard = true } else { dismiss() }
                 }
             }
@@ -114,20 +114,6 @@ public struct RecipeEditView: View {
     }
 }
 
-private struct ProblemText: View {
-    let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Label(text, systemImage: "exclamationmark.triangle")
-            .font(.footnote)
-            .foregroundStyle(AppColor.warning)
-    }
-}
-
 private struct IngredientEditRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var field: RecipeEditDraft.IngredientField
@@ -140,6 +126,7 @@ private struct IngredientEditRow: View {
                 TextField("Menge", text: $field.amount.text)
                     .keyboardType(.decimalPad)
                     .frame(minHeight: TapTarget.minimum)
+                    .accessibilityLabel(spokenLabel("Menge"))
                 Picker("Einheit", selection: $field.unit) {
                     Text("Ohne Einheit").tag(IngredientUnit?.none)
                     ForEach(IngredientUnit.allCases, id: \.self) { unit in
@@ -149,11 +136,18 @@ private struct IngredientEditRow: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .frame(minHeight: TapTarget.minimum)
+                .accessibilityLabel(spokenLabel("Einheit"))
             }
             if let problem = field.problem {
                 ProblemText(problem)
             }
         }
+    }
+
+    /// Nennt die Zutat mit, sonst klingen alle Zeilen gleich.
+    private func spokenLabel(_ title: String) -> String {
+        let name = field.name.singleLine
+        return name.isEmpty ? title : "\(title), \(name)"
     }
 
     private var quantityLayout: AnyLayout {

@@ -20,10 +20,13 @@ struct ImportInputView: View {
                     let text = texts.joined(separator: "\n")
                     Task { @MainActor in model.paste(text) }
                 }
+                .controlSize(.large)
                 .tint(AppColor.accentFill)
                 .frame(minHeight: TapTarget.minimum)
                 rowButton("Rezept lesen", systemImage: "text.viewfinder") { model.importInput() }
                     .disabled(!model.canImport)
+                    // Die Listenzeile sieht deaktiviert sonst genauso aus wie aktiv.
+                    .opacity(model.canImport ? 1 : 0.4)
             } header: {
                 SectionTitle("Link oder Text")
             } footer: {

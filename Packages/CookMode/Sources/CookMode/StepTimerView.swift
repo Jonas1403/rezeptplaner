@@ -63,10 +63,14 @@ struct StepTimerView: View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Label("Mitteilungen sind ausgeschaltet. Der Timer meldet sich nur, solange dieser Kochmodus offen ist.", systemImage: "bell.slash")
                 .font(.subheadline)
-            Button("Mitteilungen einschalten") {
+            Button {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            } label: {
+                Text("Mitteilungen einschalten")
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .frame(minHeight: TapTarget.minimum)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

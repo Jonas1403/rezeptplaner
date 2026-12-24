@@ -11,7 +11,8 @@ public struct RecipeDetailView<CookDestination: View>: View {
     @State private var servings: Int
     @State private var isCooking = false
     @State private var isEditing = false
-    @State private var isPlanning = false
+    /// Das Launch-Argument `-showPlanSheet YES` öffnet das Sheet sofort, nur für CI-Screenshots.
+    @State private var isPlanning = UserDefaults.standard.bool(forKey: "showPlanSheet")
     @State private var deletion: RecipeDeletion?
     private let recipe: Recipe
     private let cookDestination: ((Recipe, Int) -> CookDestination)?
@@ -96,7 +97,13 @@ public struct RecipeDetailView<CookDestination: View>: View {
                 actions
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .listRowInsets(EdgeInsets())
+            // Ohne Einzug schneidet die abgerundete Ecke der Listenzeile den Titel an.
+            .listRowInsets(EdgeInsets(
+                top: Spacing.small,
+                leading: Spacing.large,
+                bottom: Spacing.small,
+                trailing: Spacing.large
+            ))
             .listRowBackground(Color.clear)
         }
     }
