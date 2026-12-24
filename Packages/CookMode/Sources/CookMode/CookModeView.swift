@@ -146,6 +146,8 @@ public struct CookModeView: View {
         }
         .padding(.horizontal, Spacing.large)
         .padding(.vertical, Spacing.small)
+        // Der rote Button scheint sonst durch das halbhohe Sheet. Nur unsichtbar, damit der Schritt nicht springt.
+        .opacity(showsIngredients ? 0 : 1)
     }
 
     private func move(_ change: (inout CookProgress) -> Void) {

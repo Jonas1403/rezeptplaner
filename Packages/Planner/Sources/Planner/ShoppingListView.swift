@@ -25,30 +25,31 @@ public struct ShoppingListView: View {
         let doneManual = manualItems.filter(\.isChecked)
 
         NavigationStack {
-            List {
-                Section {
-                    WeekSwitcher(week: $week)
-                }
-                plannedSection(open: open, hasItems: !items.isEmpty)
-                manualSection(openManual)
-                if !done.isEmpty || !doneManual.isEmpty {
-                    doneSection(done, manual: doneManual)
-                }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            // `-scrollToEnd YES` zeigt das Listenende, nur für CI-Screenshots.
-            .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollToEnd") ? .bottom : nil)
-            .navigationTitle("Einkauf")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: ShoppingListText.make(week: week, items: open, manualNames: openManual.map(\.name))) {
-                        Label("Einkaufsliste teilen", systemImage: "square.and.arrow.up")
+            ScrollViewReader { proxy in
+                List {
+                    Section {
+                        WeekSwitcher(week: $week)
                     }
-                    .disabled(open.isEmpty && openManual.isEmpty)
+                    plannedSection(open: open, hasItems: !items.isEmpty)
+                    manualSection(openManual)
+                    if !done.isEmpty || !doneManual.isEmpty {
+                        doneSection(done, manual: doneManual)
+                    }
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .navigationTitle("Einkauf")
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareLink(item: ShoppingListText.make(week: week, items: open, manualNames: openManual.map(\.name))) {
+                            Label("Einkaufsliste teilen", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(open.isEmpty && openManual.isEmpty)
+                    }
+                }
+                .saveErrorAlert($saveError)
+                .task { deleteOutdatedChecks() }
+                .task { await scrollToEndIfRequested(proxy) }
             }
-            .saveErrorAlert($saveError)
-            .task { deleteOutdatedChecks() }
         }
     }
 
@@ -116,6 +117,7 @@ public struct ShoppingListView: View {
                     Text("Erledigte eigene Einträge löschen")
                         .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
                 }
+                .id(Self.endID)
             }
         } header: {
             SectionTitle("Erledigt")
@@ -153,6 +155,18 @@ public struct ShoppingListView: View {
         modelContext.insert(ManualShoppingItem(name: name))
         // Bei einem Fehler bleibt die Eingabe stehen.
         if save() { newItemName = "" }
+    }
+
+    private static let endID = "Listenende"
+
+    /// `-scrollToEnd YES` zeigt das Listenende, nur für CI-Screenshots.
+    /// Mehrere Anläufe, weil die Liste Zeilenhöhen außerhalb des Bildschirms zunächst schätzt.
+    private func scrollToEndIfRequested(_ proxy: ScrollViewProxy) async {
+        guard UserDefaults.standard.bool(forKey: "scrollToEnd") else { return }
+        for _ in 0..<3 {
+            try? await Task.sleep(for: .milliseconds(400))
+            proxy.scrollTo(Self.endID, anchor: .bottom)
+        }
     }
 
     private func deleteOutdatedChecks() {

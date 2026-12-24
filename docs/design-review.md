@@ -18,40 +18,43 @@ Pro Screen prüfen:
 Quellen: developer.apple.com/design/human-interface-guidelines (color, typography, accessibility, lists-and-tables,
 materials, buttons, steppers, loading), developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass
 
-## Prüfstand (Commit 7b08c68, 24.12.2026)
-Alle 55 Bilder angesehen, keines ist leer. Sie zeigen jeweils nur den oberen Bildschirmausschnitt.
-VoiceOver und Tippflächen sind im Code geprüft, nicht am Gerät. Leerzustände gibt es nur in Hell und normaler Schrift,
-Ausnahme ist `shopping-checked`.
+## Prüfstand (Commit cce71f7, 24.12.2026)
+Alle 69 Bilder liegen vor, keines ist leer. Neue und geänderte Bilder einzeln angesehen, die übrigen per Pixelvergleich
+mit 7b08c68 abgeglichen (dort einzeln angesehen): keine Abweichung außer der Ladeanimation. Die Bilder zeigen nur einen Bildschirmausschnitt.
+VoiceOver und Tippflächen sind im Code geprüft, nicht am Gerät. `recipes-empty`, `week-empty` und `recipes-image` gibt es
+nur in Hell und normaler Schrift.
 
-Zeichen: ✓ geprüft und in Ordnung, F*n* siehe Finding, ? noch ungeprüft, – trifft nicht zu.
+Zeichen: ✓ geprüft und in Ordnung, F*n* siehe Finding, A Ausnahme vom Lead (Vorgabe nicht erfüllt), ? noch ungeprüft, – trifft nicht zu.
 
 | Screen | Hell | Dunkel | Große Schrift | VoiceOver (Code) | Tippflächen (Code) | Leer / Laden / Fehler | Standardkomponenten |
 |---|---|---|---|---|---|---|---|
 | recipes | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: ✓ | ✓ |
 | recipes-image | ✓ | ? | ? | ✓ | ✓ | – | ✓ |
 | week | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: ✓ | ✓ |
-| shopping | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: F15 | ✓ |
-| shopping-checked | ? verdeckt | ? verdeckt | F15 | ✓ | ✓ | Leer: F15 | ✓ |
-| detail, detail-image | ✓ | ✓ | ✓ | ✓ | F13 | ? | ✓ |
-| plan-sheet | ✓ | ✓ | ✓, F16 | ✓ | F13 | – | ✓ |
-| edit | ✓ | ✓ | ✓ | ✓ | F13, F14 | – | ✓ |
+| shopping, shopping-empty | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: ✓ | ✓ |
+| shopping-checked | ? F19 | ? F19 | ? F19 | ✓ | ✓ | – | ✓ |
+| detail, detail-image | ✓ | ✓ | ✓ | ✓ | A (F13) | ? | ✓ |
+| plan-sheet, meal-edit | ✓ | ✓ | ✓ | ✓ | A (F13) | – | ✓ |
+| edit | ✓ | ✓ | ✓ | ✓ | A (F13), F14 | – | ✓ |
 | cook | ✓ | ✓ | ✓ | ✓ | ✓ | ? | ✓ |
 | cook-timer | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| cook-running | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| cook-finished | F17 | F17 | F17 | ✓ | ✓ | – | ✓ |
+| cook-running, cook-paused | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| cook-finished | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| cook-ingredients | F18 | F18 | F18 | ✓ | ✓ | Leer: ? | ✓ |
+| cook-done | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
 | cook-machine | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
-| import | ✓ | ✓ | ✓ | ✓ | F8 | siehe import-loading, import-error | ✓ |
+| import | ✓ | ✓ | ✓ | ✓ | A (F8) | siehe import-loading, import-error | ✓ |
 | import-loading | ✓ | ✓ | ✓ | ✓ | ✓ | Laden: ✓ | ✓ |
-| import-preview | ✓ | ✓ | ✓ | ✓ | F13, F14 | – | ✓ |
+| import-preview | ✓ | ✓ | ✓ | ✓ | A (F13), F14 | – | ✓ |
 | import-error | ✓ | ✓ | ✓ | ✓ | ✓ | Fehler: ✓ | ✓ |
 
 Ohne brauchbares Bild und damit ungeprüft:
-- Einkauf: Abschnitt „Erledigt“. In `shopping-checked` liegt „Backpapier“ hinter der Tab-Leiste, bei großer Schrift außerhalb des Bildes. Abgehakte Planzutaten mit Rezeptzeile fehlen ganz.
-- Kochmodus: pausierter Timer, Timer anderer Schritte, Hinweis auf ausgeschaltete Mitteilungen, Abschluss, Zutaten-Sheet, Leerzustände.
-- Planung: „Planung ändern“, Gericht auswählen, „Keine Treffer“, gelöschtes Rezept, Fehlerhinweise in Formularen.
+- Einkauf: Abschnitt „Erledigt“ und offene eigene Einträge neben Planzutaten (F19).
+- Kochmodus: Timer anderer Schritte, Hinweis auf ausgeschaltete Mitteilungen, Leerzustände.
+- Planung: Gericht auswählen, „Keine Treffer“, gelöschtes Rezept, Fehlerhinweise in Formularen.
 - Teilen-Erweiterung.
 
-Nur am Gerät prüfbar: Lesereihenfolge und Ansagen mit VoiceOver, tatsächliche Trefferflächen (auch F14), Haptik,
+Nur am Gerät prüfbar: Lesereihenfolge und Ansagen mit VoiceOver (auch F11, F12), tatsächliche Trefferflächen (auch F7, F14), Haptik,
 „Kontrast erhöhen“, „Transparenz reduzieren“, Lesbarkeit des Timers aus Entfernung, aktiver „Einsetzen“-Button,
 letzte Zeile über der unteren Leiste.
 
@@ -65,18 +68,20 @@ letzte Zeile über der unteren Leiste.
 | F5 | sollte | edit, import-preview | Leistentitel abgeschnitten. | planner, importer | behoben, am Bild bestätigt |
 | F6 | sollte | import | „Rezept lesen“ sah deaktiviert wie aktiv aus. | importer | behoben, am Bild bestätigt |
 | F7 | sollte | cook-timer, cook-machine | Trefferfläche von „Mitteilungen einschalten“ und Quellen nur texthoch. | cookmode | behoben im Code, am Gerät gegenprüfen |
-| F8 | sollte | import | „Einsetzen“ ist weiter nur 34 pt hoch (gemessen), bei großer Schrift 53 pt. `.controlSize(.large)` hat nichts bewirkt und kann weg. Vorschlag: als Systemkomponente Ausnahme wie F13, da über dem HIG-Minimum von 28 pt. | importer, Entscheidung Lead | offen |
+| F8 | sollte | import | „Einsetzen“ (System-`PasteButton`) ist nur 34 pt hoch, unter unserer 44-pt-Regel, über dem HIG-Minimum von 28 pt. Bei großer Schrift 53 pt. `.controlSize(.large)` blieb wirkungslos und ist entfernt. | Lead | Ausnahme, vom Lead entschieden, 44 pt nicht erfüllt |
 | F9 | kann | shopping | Rezeptzeile bei großer Schrift eingerückt. | planner | behoben, am Bild bestätigt |
 | F10 | kann | cook-machine | „Dreh-richtung“ brach neben dem Wert um. | cookmode | behoben, am Bild bestätigt (Stufe; Drehrichtung teils verdeckt) |
 | F11 | kann | edit, import-preview | VoiceOver nannte bei Menge und Einheit die Zutat nicht. | planner, importer | behoben im Code, am Gerät gegenprüfen |
 | F12 | kann | week, shopping | Wochenwechsel wurde nicht angesagt. | planner | behoben im Code, am Gerät gegenprüfen |
-| F13 | kann | detail, edit, import-preview, plan-sheet | Der System-Stepper ist 32 pt hoch, unter unserer 44-pt-Regel, über dem HIG-Minimum von 28 pt. | Lead | Ausnahme, vom Lead entschieden: System-Stepper bleibt |
-| F14 | kann | edit, import-preview | Trefferfläche von Textfeldern und kurzer Einheit („g“) im Code nicht belegbar. | Nutzer | am Gerät prüfen |
-| F15 | sollte | shopping (leer) | Bei großer Schrift ist der Titel des Leerzustands abgeschnitten: „Noch keine Zut…“. Titel in `EmptyState` und `ErrorState` darf jetzt in die Höhe wachsen. | designer | geändert, noch nicht gebaut, neuer Screenshot nötig |
-| F16 | sollte | Planung ändern | Aus `plan-sheet-xl` abgeleitet, nicht abgebildet: „Einplanen“ passt gerade noch zwischen „Abbrechen“ und „Sichern“, das längere „Planung ändern“ wird voraussichtlich abgeschnitten. Wie bei F5 `xmark` mit Textlabel verwenden. Dabei „Sichern“ in „Speichern“ ändern, so heißt es in den anderen Formularen. | planner | offen |
-| F17 | kann | cook-finished | Unter dem abgelaufenen Timer steht weiter „Der Timer bleibt aktiv, auch wenn du den Kochmodus verlässt.“ Nur bei laufendem Timer zeigen. | cookmode | offen |
+| F13 | kann | detail, edit, import-preview, plan-sheet, meal-edit | Der System-Stepper ist 32 pt hoch, unter unserer 44-pt-Regel, über dem HIG-Minimum von 28 pt. | Lead | Ausnahme, vom Lead entschieden, 44 pt nicht erfüllt |
+| F14 | kann | edit, import-preview | Trefferfläche von Textfeldern und kurzer Einheit („g“) im Code nicht belegbar. | Nutzer | offen, nur am Gerät prüfbar |
+| F15 | sollte | shopping-empty | Titel des Leerzustands war bei großer Schrift abgeschnitten. | designer | behoben, an `shopping-empty-xl` bestätigt, `import-error-xl` unverändert vollständig |
+| F16 | sollte | meal-edit, plan-sheet | „Planung ändern“ drohte bei großer Schrift abgeschnitten zu werden, „Sichern“ hieß anders als sonst. | planner | behoben, am Bild bestätigt |
+| F17 | kann | cook-finished | „Der Timer bleibt aktiv, …“ stand auch unter dem abgelaufenen Timer. | cookmode | behoben, am Bild bestätigt (nur noch bei laufendem Timer) |
+| F18 | kann | cook-ingredients | Im halbhohen Zutaten-Sheet scheint der rote „Weiter“-Button durch das Glas und wirkt wie eine markierte Zeile. Bei großer Schrift liegt „500 ml“ darauf, 3,4:1. Kein eigener Sheet-Hintergrund (Empfehlung von Apple zu Liquid Glass), sondern die untere Leiste ausblenden, solange das Sheet offen ist. | cookmode | offen |
+| F19 | sollte | shopping-checked | Das Bild zeigt den Listenanfang und ist pixelgleich mit `shopping`. „Erledigt“ und eigene Einträge sind nicht zu sehen, der Scroll-Haken hat nicht gegriffen, vermutlich wirkt `defaultScrollAnchor(.bottom)` in der `List` nicht. Vorschlag: bei `-scrollToEnd` per `ScrollViewReader` ans Ende springen. Kein belegter Fehler für Nutzer, aber der Zustand ist nicht abgenommen. | planner | offen |
 
 Geprüft und kein Finding:
 - „Sortieren und löschen“ schwebt über Zeilen. Das ist das normale Verhalten der unteren Leiste in iOS 26, die Zeilen lassen sich darunter hervorscrollen. Ob die letzte Zeile frei wird, ist am Gerät zu prüfen.
 - `import-xl`: „Screenshot auswählen“ bricht unter das Symbol um. Nichts ist abgeschnitten, vermutlich das Standardverhalten von Listen-Labels bei Accessibility-Größen.
-- Graue Nebentexte (`.secondary`) liegen in Hell bei 3,3:1 bis 4,0:1. Das ist die Systemfarbe, sie passt sich bei „Kontrast erhöhen“ an. Wichtige Angaben deshalb nicht in `.secondary` setzen.
+- Graue Nebentexte (`.secondary`) liegen in Hell bei 3,2:1 bis 4,0:1. Das ist die Systemfarbe, sie passt sich bei „Kontrast erhöhen“ an. Wichtige Angaben deshalb nicht in `.secondary` setzen.
