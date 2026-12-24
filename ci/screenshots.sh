@@ -51,6 +51,23 @@ warm_up() {
 }
 warm_up
 
+# Startbildschirm: Die App wartet auf einen Debugger, deshalb bleibt er stehen.
+launch_screen() { # appearance
+  xcrun simctl ui "$UDID" appearance "$1"
+  xcrun simctl terminate "$UDID" "$APP" 2>/dev/null || true
+  xcrun simctl launch --wait-for-debugger "$UDID" "$APP" >/dev/null
+  sleep 4
+  xcrun simctl io "$UDID" screenshot "out/launch-$1.png"
+  xcrun simctl terminate "$UDID" "$APP" 2>/dev/null || true
+  # Sonst hielte shot() den Startbildschirm für einen fertigen Screen.
+  if [ "$(stat -f %z "out/launch-$1.png")" -gt "$MIN_BYTES" ]; then
+    echo "launch-$1 ist größer als MIN_BYTES" | tee -a out/errors.txt
+    return 1
+  fi
+}
+launch_screen light
+launch_screen dark
+
 for tab in recipes week shopping; do
   variants "$tab" -demoData -tab "$tab"
   [ "$tab" = shopping ] || shot "$tab-empty" light large -emptyStore -tab "$tab"
