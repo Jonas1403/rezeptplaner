@@ -18,7 +18,7 @@ Maßgeblich ist der Code in `Packages/Core/Sources/Core`. Änderungen nur durch 
 `RecipeImporting.importRecipe(from: ImportSource) async throws -> RecipeDraft`
 
 Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in die App-Group
-`group.com.jonasknaup.rezeptplaner`. Die App liest es beim Aktivwerden und öffnet `ImportView`.
+`group.com.jonasknaup.rezeptplaner`. Mehrere warten in Reihenfolge, `save` meldet per `Bool`, ob es geklappt hat. Die App liest es beim Aktivwerden und öffnet `ImportView`.
 
 ## Öffentliche Einstiegs-Views (Signaturen stabil halten)
 - `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner), `cookDestination` erhält Rezept und gewählte Portionen

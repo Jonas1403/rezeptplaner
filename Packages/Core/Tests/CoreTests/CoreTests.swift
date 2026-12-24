@@ -44,3 +44,17 @@ import Testing
     #expect(try container.mainContext.fetchCount(FetchDescriptor<Recipe>()) == DemoData.drafts.count)
     #expect(try container.mainContext.fetchCount(FetchDescriptor<PlannedMeal>()) == 4)
 }
+
+@Test func pendingImportsAreTakenInOrder() throws {
+    let suite = "test-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let first = PendingImport(text: "Erstes")
+    let second = PendingImport(text: "Zweites")
+
+    #expect(PendingImportStore.save(first, in: defaults))
+    #expect(PendingImportStore.save(second, in: defaults))
+    #expect(PendingImportStore.take(from: defaults) == first)
+    #expect(PendingImportStore.take(from: defaults) == second)
+    #expect(PendingImportStore.take(from: defaults) == nil)
+}
