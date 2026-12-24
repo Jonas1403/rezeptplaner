@@ -1,0 +1,72 @@
+name: Rezeptplaner
+options:
+  bundleIdPrefix: com.jonasknaup
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  SWIFT_VERSION: "6.0"
+  MARKETING_VERSION: "0.1.0"
+  CURRENT_PROJECT_VERSION: "1"
+packages:
+  Core: { path: Packages/Core }
+  DesignSystem: { path: Packages/DesignSystem }
+  Importer: { path: Packages/Importer }
+  Planner: { path: Packages/Planner }
+  CookMode: { path: Packages/CookMode }
+targets:
+  Rezeptplaner:
+    type: application
+    platform: iOS
+    sources: [App]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Rezeptplaner
+        UILaunchScreen: {}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    entitlements:
+      path: App/Rezeptplaner.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jonasknaup.rezeptplaner]
+    dependencies:
+      - package: Core
+      - package: DesignSystem
+      - package: Importer
+      - package: Planner
+      - package: CookMode
+      - target: ShareExtension
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources: [ShareExtension]
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Rezept speichern
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: ShareExtension/ShareExtension.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jonasknaup.rezeptplaner]
+    dependencies:
+      - package: Core
+schemes:
+  Rezeptplaner:
+    build:
+      targets:
+        Rezeptplaner: all
+    test:
+      targets:
+        - package: Core/CoreTests
+        - package: Importer/ImporterTests
+        - package: Planner/PlannerTests
+        - package: CookMode/CookModeTests

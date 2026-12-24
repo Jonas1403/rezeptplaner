@@ -1,0 +1,27 @@
+# Schnittstellen
+
+Maßgeblich ist der Code in `Packages/Core/Sources/Core`. Änderungen nur durch den Lead.
+
+## Modelle
+- `Recipe` (SwiftData): Titel, Portionen, Zutaten `[Ingredient]`, Schritte `[RecipeStep]`, Quelle.
+- `PlannedMeal` (SwiftData): Tag, Portionen, Rezept.
+- `Ingredient`: Name, Menge, `IngredientUnit`.
+- `RecipeStep`: Text, optionaler Timer, optionaler `ThermoStep`.
+- `ThermoStep`: Temperatur, Stufe, Dauer, Linkslauf, Zubehör.
+- `RecipeDraft`: Sendable-Zwischenformat zwischen Import und Persistenz.
+
+## Import
+`RecipeImporting.importRecipe(from: ImportSource) async throws -> RecipeDraft`
+
+Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in die App-Group
+`group.com.jonasknaup.rezeptplaner`. Die App liest es beim Aktivwerden und öffnet `ImportView`.
+
+## Öffentliche Einstiegs-Views (Signaturen stabil halten)
+- `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner)
+- `WeekPlanView()`, `ShoppingListView()` (Planner)
+- `ImportView(pending:)` (Importer)
+- `CookModeView(recipe:)` (CookMode), wird von der App in die Bibliothek hineingereicht
+
+## Launch-Argumente für Screenshots
+`-demoData` füllt Beispielrezepte in einen Speicher im RAM. `-tab recipes|week|shopping` wählt den Tab.
+Neue Screens sollen über ein weiteres Argument erreichbar sein (Lead ergänzt `ci/screenshots.sh`).

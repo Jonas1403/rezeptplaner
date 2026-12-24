@@ -1,0 +1,27 @@
+name: CI
+on:
+  push:
+    branches-ignore: ["ci-results/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build, test, screenshot
+        run: bash ci/run.sh
+      - name: Publish results
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: bash ci/publish.sh
