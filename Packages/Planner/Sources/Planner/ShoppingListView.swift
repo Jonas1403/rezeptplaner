@@ -14,6 +14,7 @@ public struct ShoppingListView: View {
     @State private var saveError: String?
     /// Zählt nur gesetzte Haken, löst die Haptik aus.
     @State private var checkCount = 0
+    @State private var hold = PlacementHold()
 
     public init() {}
 
@@ -22,42 +23,48 @@ public struct ShoppingListView: View {
         let items = ShoppingListBuilder.items(
             for: meals.filter { week.contains($0.day) }.compactMap { MealRequirement($0) }
         )
-        let open = items.filter { !ShoppingChecks.isChecked($0, in: week, records: records) }
-        let done = items.filter { ShoppingChecks.isChecked($0, in: week, records: records) }
-        let openManual = manualItems.filter { !$0.isChecked }
-        let doneManual = manualItems.filter(\.isChecked)
+        let checkedKeys = Set(items.filter { ShoppingChecks.isChecked($0, in: week, records: records) }.map(\.itemKey))
+        let done = items.filter { hold.isDone($0.id, isChecked: checkedKeys.contains($0.itemKey)) }
+        let open = items.filter { !hold.isDone($0.id, isChecked: checkedKeys.contains($0.itemKey)) }
+        let doneManual = manualItems.filter { hold.isDone($0.id, isChecked: $0.isChecked) }
+        let openManual = manualItems.filter { !hold.isDone($0.id, isChecked: $0.isChecked) }
+        // Geteilt wird der gespeicherte Stand, nicht die kurz verzögerte Anzeige.
+        let itemsToShare = items.filter { !checkedKeys.contains($0.itemKey) }
+        let namesToShare = manualItems.filter { !$0.isChecked }.map(\.name)
 
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
                     Section {
-                        WeekSwitcher(week: $week)
+                        WeekSwitcher(week: shownWeek)
                     }
-                    plannedSection(open: open, hasItems: !items.isEmpty)
+                    plannedSection(open: open, checkedKeys: checkedKeys, hasItems: !items.isEmpty)
                     manualSection(openManual)
                     if !done.isEmpty || !doneManual.isEmpty {
-                        doneSection(done, manual: doneManual)
+                        doneSection(done, checkedKeys: checkedKeys, manual: doneManual)
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .navigationTitle("Einkauf")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        ShareLink(item: ShoppingListText.make(week: week, items: open, manualNames: openManual.map(\.name))) {
+                        ShareLink(item: ShoppingListText.make(week: week, items: itemsToShare, manualNames: namesToShare)) {
                             Label("Einkaufsliste teilen", systemImage: "square.and.arrow.up")
                         }
-                        .disabled(open.isEmpty && openManual.isEmpty)
+                        .disabled(itemsToShare.isEmpty && namesToShare.isEmpty)
                     }
                 }
                 .sensoryFeedback(.impact(weight: .light), trigger: checkCount)
                 .saveErrorAlert($saveError)
                 .task { deleteOutdatedChecks() }
+                .task(id: hold.revision) { await releaseHeldRows() }
+                .onDisappear { hold.releaseAll() }
                 .task { await scrollToEndIfRequested(proxy) }
             }
         }
     }
 
-    private func plannedSection(open: [ShoppingItem], hasItems: Bool) -> some View {
+    private func plannedSection(open: [ShoppingItem], checkedKeys: Set<String>, hasItems: Bool) -> some View {
         Section {
             if !hasItems {
                 EmptyState(
@@ -71,7 +78,7 @@ public struct ShoppingListView: View {
                     .frame(minHeight: TapTarget.minimum)
             }
             ForEach(open) { item in
-                row(item, isChecked: false)
+                row(item, isChecked: checkedKeys.contains(item.itemKey))
             }
         } header: {
             SectionTitle("Aus dem Wochenplan")
@@ -105,10 +112,10 @@ public struct ShoppingListView: View {
         }
     }
 
-    private func doneSection(_ items: [ShoppingItem], manual: [ManualShoppingItem]) -> some View {
+    private func doneSection(_ items: [ShoppingItem], checkedKeys: Set<String>, manual: [ManualShoppingItem]) -> some View {
         Section {
             ForEach(items) { item in
-                row(item, isChecked: true)
+                row(item, isChecked: checkedKeys.contains(item.itemKey))
             }
             ForEach(manual) { item in
                 manualRow(item)
@@ -116,7 +123,8 @@ public struct ShoppingListView: View {
             if !manual.isEmpty {
                 Button(role: .destructive) {
                     save {
-                        for item in manual where item.isAvailable { modelContext.delete(item) }
+                        // Nicht `manual`: Dort steht kurz auch, was gerade wieder geöffnet wurde.
+                        for item in manualItems where item.isAvailable && item.isChecked { modelContext.delete(item) }
                     }
                 } label: {
                     Text("Erledigte eigene Einträge löschen")
@@ -136,20 +144,18 @@ public struct ShoppingListView: View {
             origin: item.recipeTitles.joined(separator: ", "),
             isChecked: isChecked
         ) { newValue in
-            let isSaved = save {
+            toggle(item.id, to: newValue) {
                 // Frisch geladen: Beim Tipp auf eine noch ausblendende Zeile wäre `checks` veraltet.
                 let existing = try modelContext.fetch(FetchDescriptor<ShoppingCheck>())
                 ShoppingChecks.setChecked(newValue, item: item, in: week, existing: existing, context: modelContext)
             }
-            if isSaved, newValue { checkCount += 1 }
         }
     }
 
     private func manualRow(_ item: ManualShoppingItem) -> some View {
         ShoppingRow(name: item.name, amount: nil, origin: nil, isChecked: item.isChecked) { newValue in
             guard item.isAvailable else { return }
-            let isSaved = save { item.isChecked = newValue }
-            if isSaved, newValue { checkCount += 1 }
+            toggle(item.id, to: newValue) { item.isChecked = newValue }
         }
         .swipeActions(edge: .trailing) {
             Button("Löschen", systemImage: "trash", role: .destructive) {
@@ -157,6 +163,28 @@ public struct ShoppingListView: View {
                 save { modelContext.delete(item) }
             }
         }
+    }
+
+    /// Speichert sofort, nur der Wechsel des Abschnitts wartet. Nach einem Speicherfehler gilt wieder der alte Stand.
+    private func toggle(_ id: some Hashable, to isChecked: Bool, _ change: () throws -> Void) {
+        if !reduceMotion { hold.hold(id, wasChecked: !isChecked) }
+        if save(animated: false, change), isChecked { checkCount += 1 }
+    }
+
+    /// Jeder weitere Tipp bricht das Warten ab und beginnt es neu. So verrutscht die Liste nicht unter dem Finger.
+    private func releaseHeldRows() async {
+        guard !hold.isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : Motion.standard) { hold.releaseAll() }
+    }
+
+    /// Dieselbe Zutat kann in der anderen Woche einen anderen Stand haben.
+    private var shownWeek: Binding<PlanWeek> {
+        Binding(get: { week }, set: { newWeek in
+            hold.releaseAll()
+            week = newWeek
+        })
     }
 
     private func addManualItem() {
