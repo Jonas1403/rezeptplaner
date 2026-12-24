@@ -31,6 +31,26 @@ variants() { # name launch-argumente...
   shot "$name-xl" light accessibility-large "$@"
 }
 
+# Der erste Start nach dem Booten kann auf langsamen Runnern lange dauern. Einmal abwarten, ohne neu zu starten:
+# Bleibt die App leer, hängt sie wirklich. Dann zeigt out/hang.txt, wo.
+warm_up() {
+  local start=$SECONDS
+  xcrun simctl launch "$UDID" "$APP" -demoData >/dev/null
+  while [ $((SECONDS - start)) -lt 150 ]; do
+    sleep 3
+    xcrun simctl io "$UDID" screenshot out/warm-up.png 2>/dev/null
+    if [ "$(stat -f %z out/warm-up.png)" -gt "$MIN_BYTES" ]; then
+      echo "Erster Start: Inhalt nach $((SECONDS - start)) s" | tee out/warm-up.txt
+      rm out/warm-up.png
+      return
+    fi
+  done
+  echo "App zeigt 150 s nach dem ersten Start keinen Inhalt" | tee -a out/errors.txt
+  sample Rezeptplaner 3 -file out/hang.txt >/dev/null 2>&1 || true
+  return 1
+}
+warm_up
+
 for tab in recipes week shopping; do
   variants "$tab" -demoData -tab "$tab"
   [ "$tab" = shopping ] || shot "$tab-empty" light large -emptyStore -tab "$tab"
