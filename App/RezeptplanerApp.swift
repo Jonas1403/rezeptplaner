@@ -11,9 +11,11 @@ struct RezeptplanerApp: App {
     private let container: ModelContainer
 
     init() {
-        let demo = ProcessInfo.processInfo.arguments.contains("-demoData")
+        let arguments = ProcessInfo.processInfo.arguments
+        let demo = arguments.contains("-demoData")
+        let empty = arguments.contains("-emptyStore")
         do {
-            container = try Persistence.makeContainer(inMemory: demo)
+            container = try Persistence.makeContainer(inMemory: demo || empty)
         } catch {
             fatalError("Datenspeicher konnte nicht geöffnet werden: \(error)")
         }
@@ -21,8 +23,17 @@ struct RezeptplanerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { RootView().tint(AppColor.accent) }
-            .modelContainer(container)
+        WindowGroup {
+            Group {
+                if let screen = ScreenshotScreen.requested {
+                    ScreenshotHost(screen: screen)
+                } else {
+                    RootView()
+                }
+            }
+            .tint(AppColor.accent)
+        }
+        .modelContainer(container)
     }
 }
 
@@ -43,7 +54,7 @@ private struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("Rezepte", systemImage: "book", value: AppTab.recipes) {
-                RecipeLibraryView(onAddRecipe: { importRequest = ImportRequest() }) { recipe in
+                RecipeLibraryView(onAddRecipe: { importRequest = ImportRequest() }) { recipe, _ in
                     CookModeView(recipe: recipe)
                 }
             }

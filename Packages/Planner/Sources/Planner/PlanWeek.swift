@@ -47,6 +47,30 @@ struct PlanWeek: Sendable, Hashable {
         }
     }
 
+    func title(now: Date = .now) -> String {
+        let current = PlanWeek(containing: now, calendar: calendar)
+        if isSameWeek(start: current.start) { return "Diese Woche" }
+        if isSameWeek(start: current.next.start) { return "Nächste Woche" }
+        if isSameWeek(start: current.previous.start) { return "Letzte Woche" }
+        return "Kalenderwoche \(calendar.component(.weekOfYear, from: start))"
+    }
+
+    /// Zum Beispiel "21. Dez. – 27. Dez. 2026".
+    var rangeText: String {
+        let first = start.formatted(dateStyle.day().month(.abbreviated))
+        let last = day(atOffset: 6).formatted(dateStyle.day().month(.abbreviated).year())
+        return first + " – " + last
+    }
+
+    /// Zum Beispiel "Montag, 21. Dezember".
+    func dayText(_ day: Date) -> String {
+        day.formatted(dateStyle.weekday(.wide).day().month(.wide))
+    }
+
+    private var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(locale: QuantityFormatter.german, calendar: calendar, timeZone: calendar.timeZone)
+    }
+
     private func day(atOffset offset: Int) -> Date {
         let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
         return calendar.startOfDay(for: date)

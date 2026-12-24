@@ -126,4 +126,15 @@ import Testing
     @Test func emptyPlanGivesEmptyList() {
         #expect(ShoppingListBuilder.items(for: []).isEmpty)
     }
+
+    @Test func sharedTextListsOneItemPerLine() throws {
+        let calendar = try testCalendar()
+        let week = PlanWeek(containing: try testDate(2026, 12, 24, in: calendar), calendar: calendar)
+        let items = ShoppingListBuilder.items(for: [
+            meal(Ingredient(name: "Tomaten", amount: 800, unit: .gram), Ingredient(name: "Salz")),
+        ])
+        let text = ShoppingListText.make(week: week, items: items, manualNames: ["Spülmittel"])
+        let lines = text.split(separator: "\n").dropFirst().map(String.init)
+        #expect(lines == ["- Salz", "- 800 g Tomaten", "- Spülmittel"])
+    }
 }

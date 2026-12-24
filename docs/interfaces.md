@@ -21,13 +21,15 @@ Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in d
 `group.com.jonasknaup.rezeptplaner`. Die App liest es beim Aktivwerden und öffnet `ImportView`.
 
 ## Öffentliche Einstiegs-Views (Signaturen stabil halten)
-- `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner)
+- `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner), `cookDestination` erhält Rezept und gewählte Portionen
 - `WeekPlanView()`, `ShoppingListView()` (Planner)
 - `RecipeDetailView(recipe:cookDestination:)`, `RecipeEditView(recipe:)` (Planner), beide ohne eigenen Aufruf
   durch andere Module, nur für die Bibliothek und Screenshots. Der Aufrufer stellt den `NavigationStack`.
 - `ImportView(pending:)` (Importer)
-- `CookModeView(recipe:)` (CookMode), wird von der App in die Bibliothek hineingereicht
+- `CookModeView(recipe:servings:initialStep:)` (CookMode; `servings` ist optional und sonst `recipe.servings`, `initialStep` ist 0-basiert und optional), wird von der App in die Bibliothek hineingereicht
 
 ## Launch-Argumente für Screenshots
 `-demoData` füllt Beispielrezepte in einen Speicher im RAM. `-tab recipes|week|shopping` wählt den Tab.
+`-emptyStore` startet mit leerem Speicher im RAM. `-demoData -screen detail|edit|cook|cook-timer|import|import-preview|import-error`
+öffnet einen einzelnen Screen (`App/ScreenshotScreen.swift`).
 Neue Screens sollen über ein weiteres Argument erreichbar sein (Lead ergänzt `ci/screenshots.sh`).

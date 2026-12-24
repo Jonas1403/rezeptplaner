@@ -7,6 +7,15 @@ enum ServingScaler {
         guard original > 0 else { return 1 }
         return Double(max(1, target)) / Double(original)
     }
+
+    /// Auswahlbereich für Portionen, der auch einen ungewöhnlich großen Ausgangswert enthält.
+    static func range(including servings: Int) -> ClosedRange<Int> {
+        1...max(99, servings)
+    }
+
+    static func text(_ servings: Int) -> String {
+        servings == 1 ? "1 Portion" : "\(servings) Portionen"
+    }
 }
 
 extension Ingredient {

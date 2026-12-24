@@ -73,4 +73,14 @@ func testDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: 
         #expect(berlin.isDate(stored, inSameDayAs: day))
         #expect(newYork.component(.day, from: stored) == 29)
     }
+
+    @Test func titleIsRelativeToToday() throws {
+        let calendar = try testCalendar()
+        let now = try testDate(2026, 12, 24, 10, in: calendar)
+        let week = PlanWeek(containing: now, calendar: calendar)
+        #expect(week.title(now: now) == "Diese Woche")
+        #expect(week.next.title(now: now) == "Nächste Woche")
+        #expect(week.previous.title(now: now) == "Letzte Woche")
+        #expect(week.advanced(byWeeks: -2).title(now: now) == "Kalenderwoche 50")
+    }
 }
