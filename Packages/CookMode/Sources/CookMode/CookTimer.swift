@@ -22,8 +22,13 @@ struct CookTimer: Identifiable, Sendable, Equatable {
         }
     }
 
+    /// Enddatum, solange der Timer nicht pausiert ist.
+    var end: Date? {
+        if case .running(let end) = state { end } else { nil }
+    }
+
     func isFinished(at now: Date) -> Bool {
-        if case .running(let end) = state { end <= now } else { false }
+        end.map { $0 <= now } ?? false
     }
 }
 
@@ -31,6 +36,9 @@ struct CookTimer: Identifiable, Sendable, Equatable {
 @MainActor
 @Observable
 final class CookTimerStore {
+    /// Gemeinsam für die ganze App, damit Timer beim Verlassen des Kochmodus weiterlaufen.
+    static let shared = CookTimerStore(notifier: SystemTimerNotifier())
+
     private(set) var timers: [CookTimer] = []
     /// `nil`, solange noch nicht gefragt wurde.
     private(set) var notificationsAllowed: Bool?
@@ -84,9 +92,18 @@ final class CookTimerStore {
         notifier.cancel(id: id)
     }
 
-    func cancelAll() {
-        for timer in timers {
+    /// Räumt abgelaufene, bereits gesehene Timer weg.
+    func removeFinished(among ids: Set<UUID>) {
+        for timer in timers where ids.contains(timer.id) && timer.isFinished(at: now()) {
             cancel(id: timer.id)
+        }
+    }
+
+    /// Nach einer Ablehnung: Hat der Nutzer Mitteilungen inzwischen erlaubt, bekommen laufende Timer noch eine.
+    func retryNotifications() async {
+        guard notificationsAllowed == false else { return }
+        for timer in timers {
+            await scheduleNotification(for: timer.id)
         }
     }
 

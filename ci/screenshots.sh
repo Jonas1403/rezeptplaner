@@ -31,3 +31,5 @@ done
 for screen in detail edit cook cook-timer import import-preview import-error; do
   variants "$screen" -demoData -screen "$screen"
 done
+# Schritt "Fein pürieren": Karte mit belegten Werten, aufgeklappt.
+variants cook-machine -demoData -screen cook-machine -expandMonsieurCuisine YES

@@ -56,8 +56,8 @@ private struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("Rezepte", systemImage: "book", value: AppTab.recipes) {
-                RecipeLibraryView(onAddRecipe: { importRequest = ImportRequest() }) { recipe, _ in
-                    CookModeView(recipe: recipe)
+                RecipeLibraryView(onAddRecipe: { importRequest = ImportRequest() }) { recipe, servings in
+                    CookModeView(recipe: recipe, servings: servings)
                 }
             }
             Tab("Woche", systemImage: "calendar", value: AppTab.week) { WeekPlanView() }

@@ -85,9 +85,17 @@ enum MonsieurCuisineLimits {
 
     // MARK: Programme
 
-    /// „z. B. 100 °C zum Kochen“, dazu Stufe 1 „für eine gleichmäßige Verteilung der Wärme im Wasser“.
-    static let boilingTemperature = Sourced(100, .connect(13), .smart(47))
-    static let boilingSpeed = Sourced(1, .connect(13), .smart(47))
+    /// Nur für „Kochen und Dünsten mit dem Kocheinsatz“ in Wasser: „z. B. 100 °C zum Kochen“, dazu Stufe 1
+    /// „für eine gleichmäßige Verteilung der Wärme im Wasser“. Für Suppen, Nudeln und anderes Kochen lose im
+    /// Mixbehälter nennt keine der verglichenen Anleitungen eine Einstellung.
+    static let basketTemperature = Sourced(100, .connect(13), .smart(47))
+    static let basketSpeed = Sourced(1, .connect(13), .smart(47))
+    static let basketMinWaterMilliliters = Sourced(500, .connect(13), .smart(47))
+
+    /// REIS KOCHEN, lose im Mixbehälter, Linkslauf. Programm nur bei smart, die Werte haben alle Modelle.
+    static let riceTemperature = Sourced(100, .smart(88))
+    static let riceSpeed = Sourced(1, .smart(88))
+    static let riceMaxSeconds = Sourced(40 * 60, .smart(88))
 
     /// DAMPFGAREN: Temperatur fest, Stufe vom Programm vorgegeben.
     static let steamTemperature = Sourced(120, .connect(23), .smart(68), .plus(24))
@@ -107,7 +115,7 @@ enum MonsieurCuisineLimits {
     static let searMaxSeconds = Sourced(14 * 60, .connect(26), .smart(67), .plus(28))
     static let searMaxGrams = Sourced(500, .connect(26), .smart(67))
 
-    /// PÜRIEREN gibt es als Programm nur bei smart. Die Stufe haben alle Modelle.
+    /// PÜRIEREN gibt es als Programm nur bei smart, dort mit Rechtslauf. Die Stufe haben alle Modelle.
     static let pureeSpeed = Sourced(8, .smart(85))
 
     /// Schlagsahne: Stufe 3 bei smart B2, B3 und C1, Stufe 4 bei smart A1 und B1.

@@ -91,9 +91,6 @@ struct CookTimerTests {
         #expect(store.timers.map(\.id) == [other])
         #expect(notifier.scheduled[id] == nil)
         #expect(store.timer(for: other)?.remainingSeconds(at: clock.now) == 590)
-        store.cancelAll()
-        #expect(store.timers.isEmpty)
-        #expect(notifier.scheduled.isEmpty)
     }
 
     @Test func startIgnoresRunningTimerButRestartsFinishedOne() async {
@@ -115,6 +112,27 @@ struct CookTimerTests {
         #expect(remaining == 60)
         #expect(store.notificationsAllowed == false)
         #expect(notifier.scheduled.isEmpty)
+    }
+
+    @Test func schedulesRunningTimersOncePermissionIsGranted() async {
+        notifier.allows = false
+        await store.start(id: id, title: "Kochen", seconds: 60)
+        clock.advance(10)
+        notifier.allows = true
+        await store.retryNotifications()
+        #expect(store.notificationsAllowed == true)
+        #expect(notifier.scheduled[id] == 50)
+    }
+
+    @Test func removesOnlyFinishedTimersOfTheRecipe() async {
+        let running = UUID()
+        let otherRecipe = UUID()
+        await store.start(id: id, title: "Kochen", seconds: 60)
+        await store.start(id: running, title: "Reis", seconds: 600)
+        await store.start(id: otherRecipe, title: "Brot", seconds: 60)
+        clock.advance(60)
+        store.removeFinished(among: [id, running])
+        #expect(store.timers.map(\.id) == [running, otherRecipe])
     }
 
     @Test func pausingDuringPermissionRequestSchedulesNothing() async {

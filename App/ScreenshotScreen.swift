@@ -9,6 +9,7 @@ import SwiftUI
 enum ScreenshotScreen: String {
     case detail, edit, cook
     case cookTimer = "cook-timer"
+    case cookMachine = "cook-machine"
     case importStart = "import"
     case importPreview = "import-preview"
     case importError = "import-error"
@@ -27,14 +28,16 @@ struct ScreenshotHost: View {
         switch screen {
         case .detail:
             recipeScreen { recipe in
-                RecipeDetailView(recipe: recipe) { recipe, _ in CookModeView(recipe: recipe) }
+                RecipeDetailView(recipe: recipe) { recipe, servings in CookModeView(recipe: recipe, servings: servings) }
             }
         case .edit:
             recipeScreen { RecipeEditView(recipe: $0) }
         case .cook:
             recipeScreen { CookModeView(recipe: $0) }
         case .cookTimer:
-            recipeScreen { CookModeView(recipe: $0) }
+            recipeScreen { CookModeView(recipe: $0, initialStep: 1) }
+        case .cookMachine:
+            recipeScreen { CookModeView(recipe: $0, initialStep: 2) }
         case .importStart:
             ImportView(pending: nil)
         case .importPreview:

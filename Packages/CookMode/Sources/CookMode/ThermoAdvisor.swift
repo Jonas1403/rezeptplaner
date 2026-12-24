@@ -77,19 +77,29 @@ enum ThermoAdvisor {
         var maxSeconds = Limits.maxSeconds.value
 
         switch operation {
-        case .cook:
-            applyTemperature(from: suitability.clause, fallback: Limits.boilingTemperature, to: &result)
-            result.speed = Limits.boilingSpeed.value
-            result.sources += Limits.boilingSpeed.sources
-            applyReverse(to: &result)
-            result.notes.append("Gilt für Kochen in Flüssigkeit. Höchstens \(liters(Limits.maxFillLiters.value)) insgesamt einfüllen.")
-            result.sources += Limits.maxFillLiters.sources
+        case .cook where suitability.clause.matches("\\bkocheinsatz\\b"):
+            applyTemperature(from: suitability.clause, fallback: Limits.basketTemperature, to: &result)
+            result.speed = Limits.basketSpeed.value
+            result.attachment = "Kocheinsatz"
+            result.notes.append("Mindestens \(Limits.basketMinWaterMilliliters.value) ml Wasser in den Mixbehälter füllen.")
+            result.sources += Limits.basketSpeed.sources
+            applyFillLimit(to: &result)
 
-        case .gentleHeat:
+        case .cook where suitability.clause.matches("^(?:koche )?(?:den )?reis\\b"):
+            applyTemperature(from: suitability.clause, fallback: Limits.riceTemperature, to: &result)
+            result.speed = Limits.riceSpeed.value
+            result.reverse = true
+            maxSeconds = Limits.riceMaxSeconds.value
+            result.notes.append("Werte aus dem Programm „Reis kochen“, das nur der smart hat. Bei anderen Modellen von Hand einstellen.")
+            result.sources += Limits.riceSpeed.sources
+            applyFillLimit(to: &result)
+
+        case .cook, .gentleHeat:
             applyTemperature(from: suitability.clause, fallback: nil, to: &result)
             result.openPoints.append("Stufe: nicht belegt, mit Temperatur höchstens Stufe \(Limits.maxSpeedWithHeat.value).")
             result.sources += Limits.maxSpeedWithHeat.sources
-            applyReverse(to: &result)
+            addReverseHint(to: &result)
+            applyFillLimit(to: &result)
 
         case .sear:
             applyTemperature(from: suitability.clause, fallback: Limits.searTemperature, to: &result)
@@ -123,7 +133,6 @@ enum ThermoAdvisor {
             result.sources += Limits.pureeSpeed.sources + Limits.maxSecondsFast.sources + [.connect(14)]
 
         case .chop:
-            result.reverse = false
             let settings = suitability.isFirstClause
                 ? Limits.chopping.value.filter { suitability.clause.matches("\\b(?:\($0.pattern))\\b") }
                 : []
@@ -150,7 +159,7 @@ enum ThermoAdvisor {
 
         case .stir:
             result.openPoints.append("Stufe: nicht belegt, im Linkslauf höchstens Stufe \(Limits.maxSpeedReverse.value).")
-            applyReverse(to: &result)
+            addReverseHint(to: &result)
         }
 
         applyDuration(seconds, limit: maxSeconds, to: &result)
@@ -160,10 +169,15 @@ enum ThermoAdvisor {
         return result
     }
 
-    /// Linkslauf „dient dem schonenden Rühren von Lebensmitteln, die nicht zerkleinert werden sollen“.
-    private static func applyReverse(to result: inout ThermoSuggestion) {
-        result.reverse = true
+    /// Für einzelne Speisen nennt die Anleitung keine Drehrichtung, deshalb nur ihr Wortlaut als Hinweis.
+    private static func addReverseHint(to result: inout ThermoSuggestion) {
+        result.notes.append("Laut Anleitung dient der Linkslauf „dem schonenden Rühren von Lebensmitteln, die nicht zerkleinert werden sollen“.")
         result.sources += Limits.maxSpeedReverse.sources
+    }
+
+    private static func applyFillLimit(to result: inout ThermoSuggestion) {
+        result.notes.append("Höchstens \(liters(Limits.maxFillLiters.value)) insgesamt einfüllen.")
+        result.sources += Limits.maxFillLiters.sources
     }
 
     /// Eine eindeutige Temperatur aus dem Rezept geht vor, sonst gilt die Herstellerangabe.

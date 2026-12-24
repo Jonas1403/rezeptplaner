@@ -30,6 +30,6 @@ Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in d
 
 ## Launch-Argumente für Screenshots
 `-demoData` füllt Beispielrezepte in einen Speicher im RAM. `-tab recipes|week|shopping` wählt den Tab.
-`-emptyStore` startet mit leerem Speicher im RAM. `-demoData -screen detail|edit|cook|cook-timer|import|import-preview|import-error`
+`-emptyStore` startet mit leerem Speicher im RAM. `-demoData -screen detail|edit|cook|cook-timer|cook-machine|import|import-preview|import-error`
 öffnet einen einzelnen Screen (`App/ScreenshotScreen.swift`).
 Neue Screens sollen über ein weiteres Argument erreichbar sein (Lead ergänzt `ci/screenshots.sh`).

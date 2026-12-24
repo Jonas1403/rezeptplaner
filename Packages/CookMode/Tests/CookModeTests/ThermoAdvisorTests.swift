@@ -8,22 +8,33 @@ private func suggestion(_ text: String, seconds: Int? = nil, thermo: ThermoStep?
 
 // MARK: Vorschläge
 
-@Test func boilingIsFullyDocumented() throws {
-    let result = try suggestion("Alles mit der Brühe 15 Minuten weich kochen.", seconds: 900)
-    #expect(result.origin == .manual)
-    #expect(result.openPoints.isEmpty)
-    #expect(!result.sources.isEmpty)
-    #expect(result.thermoStep == ThermoStep(temperatureCelsius: 100, speed: 1, seconds: 900, reverse: true))
-}
-
-@Test func simmeringLeavesTemperatureAndSpeedOpen() throws {
-    let result = try suggestion("12 Minuten sanft köcheln lassen.", seconds: 720)
+/// Für allgemeines Kochen und Köcheln gibt es keine Herstellerangabe, also auch keine Zahl.
+@Test(arguments: ["Alles mit der Brühe 15 Minuten weich kochen.", "Suppe mit Reis kochen.", "12 Minuten sanft köcheln lassen."])
+func generalCookingStaysOpen(text: String) throws {
+    let result = try suggestion(text, seconds: 720)
     #expect(result.temperatureCelsius == nil)
     #expect(result.speed == nil)
+    #expect(result.reverse == nil)
     #expect(result.seconds == 720)
-    #expect(result.reverse == true)
     #expect(result.openPoints.count == 2)
+    #expect(result.notes.contains { $0.contains("dem schonenden Rühren von Lebensmitteln, die nicht zerkleinert werden sollen") })
     #expect(result.thermoStep == nil)
+}
+
+@Test func riceIsFullyDocumented() throws {
+    let result = try suggestion("Reis 20 Minuten kochen.", seconds: 1200)
+    #expect(result.origin == .manual)
+    #expect(result.openPoints.isEmpty)
+    #expect(result.sources.contains(.smart(88)))
+    #expect(result.thermoStep == ThermoStep(temperatureCelsius: 100, speed: 1, seconds: 1200, reverse: true))
+}
+
+@Test func basketCookingUsesManualValues() throws {
+    let result = try suggestion("Kartoffeln im Kocheinsatz kochen.", seconds: 1200)
+    #expect(result.temperatureCelsius == 100)
+    #expect(result.speed == 1)
+    #expect(result.reverse == nil)
+    #expect(result.attachment == "Kocheinsatz")
 }
 
 @Test func usesTemperatureFromRecipe() throws {
@@ -79,11 +90,11 @@ private func suggestion(_ text: String, seconds: Int? = nil, thermo: ThermoStep?
     let advice = ThermoAdvisor.advice(for: RecipeStep(text: "Suppe kochen.", timerSeconds: 300, thermo: thermo))
     #expect(advice.recipeProblems.count == 1)
     #expect(advice.suggestion?.origin == .manual)
-    #expect(advice.suggestion?.speed == 1)
+    #expect(advice.suggestion?.speed == nil)
 }
 
 /// Kein Vorschlag darf die eigenen Grenzen verletzen.
-@Test(arguments: ["Suppe kochen.", "Suppe pürieren.", "Zwiebel hacken.", "Knoblauch hacken."])
+@Test(arguments: ["Reis kochen.", "Suppe pürieren."])
 func completeSuggestionsStayWithinLimits(text: String) throws {
     let step = try #require(try suggestion(text, seconds: 30).thermoStep)
     #expect(MonsieurCuisineLimits.violations(in: step).isEmpty)
