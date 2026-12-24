@@ -4,26 +4,34 @@ import SwiftUI
 /// Listenzeile zum Blättern zwischen Wochen.
 struct WeekSwitcher: View {
     @Binding var week: PlanWeek
+    @State private var direction = MotionDirection.forward
 
     var body: some View {
         VStack(spacing: Spacing.xSmall) {
             HStack(spacing: Spacing.small) {
-                arrow("Vorherige Woche", systemImage: "chevron.left") { week = week.previous }
-                VStack(spacing: Spacing.xSmall) {
-                    Text(week.title())
-                        .font(AppFont.cardTitle)
-                    Text(week.rangeText)
-                        .font(AppFont.metadata)
-                        .foregroundStyle(.secondary)
+                arrow("Vorherige Woche", systemImage: "chevron.left") { show(week.previous) }
+                ZStack {
+                    VStack(spacing: Spacing.xSmall) {
+                        Text(week.title())
+                            .font(AppFont.cardTitle)
+                        Text(week.rangeText)
+                            .font(AppFont.metadata)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .id(week.start)
+                    .directionalTransition(direction)
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .clipped()
+                // Nur hier: Die Liste darunter wechselt sofort.
+                .animation(Motion.quick, value: week.start)
                 .accessibilityElement(children: .combine)
-                arrow("Nächste Woche", systemImage: "chevron.right") { week = week.next }
+                arrow("Nächste Woche", systemImage: "chevron.right") { show(week.next) }
             }
             if !week.contains(.now) {
                 Button {
-                    week = PlanWeek(containing: .now)
+                    show(PlanWeek(containing: .now))
                 } label: {
                     Text("Zur aktuellen Woche")
                         .frame(maxWidth: .infinity, minHeight: TapTarget.minimum)
@@ -35,6 +43,11 @@ struct WeekSwitcher: View {
         .buttonStyle(.borderless)
     }
 
+    private func show(_ target: PlanWeek) {
+        direction = week.direction(to: target)
+        week = target
+    }
+
     private func arrow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
@@ -44,5 +57,12 @@ struct WeekSwitcher: View {
         }
         // VoiceOver liest den geänderten Wert nach dem Tippen vor.
         .accessibilityValue(week.title())
+    }
+}
+
+extension PlanWeek {
+    /// Blätterrichtung beim Wechsel zu einer anderen Woche.
+    func direction(to other: PlanWeek) -> MotionDirection {
+        other.start < start ? .backward : .forward
     }
 }

@@ -35,6 +35,15 @@ func testDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: 
         #expect(week.end == week.next.start)
     }
 
+    @Test func directionFollowsDate() throws {
+        let calendar = try testCalendar()
+        let week = PlanWeek(containing: try testDate(2026, 12, 31, in: calendar), calendar: calendar)
+        #expect(week.direction(to: week.next) == .forward)
+        #expect(week.direction(to: week.previous) == .backward)
+        #expect(week.advanced(byWeeks: 5).direction(to: week) == .backward)
+        #expect(week.advanced(byWeeks: -5).direction(to: week) == .forward)
+    }
+
     /// Umstellung am 29.03.2026 (Sommerzeit) und 25.10.2026 (Winterzeit).
     @Test(arguments: [(3, 23, 167.0), (10, 19, 169.0)])
     func daysStayAtMidnightAcrossClockChange(month: Int, firstDay: Int, hours: Double) throws {

@@ -19,7 +19,7 @@ Quellen: developer.apple.com/design/human-interface-guidelines (color, typograph
 materials, buttons, steppers, loading), developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass
 
 ## Abnahme (Commit 400fc98, 24.12.2026)
-Erfüllt für alle abgebildeten Zustände, mit Einschränkungen. Kein Finding verlangt noch eine Änderung.
+Erfüllt für alle abgebildeten Zustände, mit Einschränkungen. Kein damaliges Finding verlangt noch eine Änderung, neu sind F20 bis F22.
 
 | Punkt der Checkliste | Ergebnis |
 |---|---|
@@ -91,9 +91,14 @@ letzte Zeile über der unteren Leiste.
 | F17 | kann | cook-finished | „Der Timer bleibt aktiv, …“ stand auch unter dem abgelaufenen Timer. | cookmode | behoben, am Bild bestätigt (nur noch bei laufendem Timer) |
 | F18 | kann | cook-ingredients | Der rote „Weiter“-Button schien durch das halbhohe Zutaten-Sheet. | cookmode | behoben, am Bild bestätigt in Hell, Dunkel und großer Schrift |
 | F19 | sollte | shopping-checked | Das Bild zeigte „Erledigt“ und eigene Einträge nicht. | planner | behoben, am Bild bestätigt: abgehakte Planzutat mit Rezeptzeile, eigene Einträge offen und abgehakt, nichts abgeschnitten |
+| F20 | sollte | detail, shopping, cook-ingredients | Mengen in Systemgrau, nur 3,7:1 in Hell. Jetzt `AppColor.secondaryText`, rechnerisch 6,5:1 auf Weiß und 7,7:1 auf Dunkelgrau. | designer | behoben im Code, am Bild offen |
+| F21 | sollte | cook* | „Nicht eindeutig“ ist ein Urteil ohne Nutzen, auch „Geeignet“ sagt nicht, was zu tun ist. Regeln und Texte in `docs/motion.md`, Abschnitt 4. | cookmode | offen |
+| F22 | sollte | cook-timer, cook-running, cook-paused, cook-finished | Timer jetzt mit Ring, die Karte ist dadurch höher. Prüfen, ob die Buttons über der unteren Leiste sichtbar bleiben. | designer | offen, neue Bilder nötig |
+
+Bewegungen lassen sich an Standbildern nicht prüfen. Sie sind am Gerät anzusehen, auch mit „Bewegung reduzieren“.
 
 Geprüft und kein Finding:
 - „Sortieren und löschen“ schwebt über Zeilen. Das ist das normale Verhalten der unteren Leiste in iOS 26, die Zeilen lassen sich darunter hervorscrollen. Ob die letzte Zeile frei wird, ist am Gerät zu prüfen.
 - `import-xl`: „Screenshot auswählen“ bricht unter das Symbol um. Nichts ist abgeschnitten, vermutlich das Standardverhalten von Listen-Labels bei Accessibility-Größen.
 - „Erledigte eigene Einträge löschen“ steht in Systemrot, 3,6:1 in Hell und 4,9:1 in Dunkel. Das ist die Standardfarbe für löschende Aktionen und passt sich bei „Kontrast erhöhen“ an.
-- Graue Nebentexte (`.secondary`) liegen in Hell bei 3,2:1 bis 4,0:1. Das ist die Systemfarbe, sie passt sich bei „Kontrast erhöhen“ an. Wichtige Angaben deshalb nicht in `.secondary` setzen.
+- Graue Nebentexte (`.secondary`) liegen in Hell bei 3,2:1 bis 4,0:1. Das ist die Systemfarbe, sie passt sich bei „Kontrast erhöhen“ an. Wichtige Angaben deshalb in `AppColor.secondaryText` setzen.

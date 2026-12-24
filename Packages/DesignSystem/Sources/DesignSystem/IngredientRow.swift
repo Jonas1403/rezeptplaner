@@ -3,6 +3,7 @@ import SwiftUI
 /// Zutat mit fertig formatierter Menge. Mit `isChecked` wird die ganze Zeile zum Abhaken antippbar.
 public struct IngredientRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let name: String
     private let amount: String?
     private let detail: String?
@@ -31,18 +32,20 @@ public struct IngredientRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
                     Image(systemName: isChecked.wrappedValue ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isChecked.wrappedValue ? AppColor.success : Color.secondary)
+                        .foregroundStyle(isChecked.wrappedValue ? AppColor.success : AppColor.secondaryText)
+                        .contentTransition(.symbolEffect(.replace))
                     VStack(alignment: .leading, spacing: 0) {
                         content(checked: isChecked.wrappedValue)
                         if let detail {
                             Text(detail)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppColor.secondaryText)
                                 .multilineTextAlignment(.leading)
                         }
                     }
                 }
                 .contentShape(Rectangle())
+                .animation(reduceMotion ? nil : Motion.quick, value: isChecked.wrappedValue)
             }
             .buttonStyle(.plain)
             .accessibilityLabel([spokenText, detail].compactMap { $0 }.joined(separator: ", "))
@@ -58,12 +61,13 @@ public struct IngredientRow: View {
         layout {
             Text(name)
                 .strikethrough(checked)
-                .foregroundStyle(checked ? .secondary : .primary)
+                .foregroundStyle(checked ? AppColor.secondaryText : Color.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let amount {
                 Text(amount)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
+                    .rollingNumber(trigger: amount)
             }
         }
         .font(AppFont.body)

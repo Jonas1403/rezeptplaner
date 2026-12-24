@@ -7,6 +7,7 @@ public struct RecipeLibraryView<CookDestination: View>: View {
     @Query(sort: \Recipe.createdAt, order: .reverse) private var recipes: [Recipe]
     @State private var query = ""
     @State private var deletion: RecipeDeletion?
+    @Namespace private var cardNamespace
     private let onAddRecipe: () -> Void
     private let cookDestination: (Recipe, Int) -> CookDestination
 
@@ -27,6 +28,7 @@ public struct RecipeLibraryView<CookDestination: View>: View {
                 }
                 .navigationDestination(for: Recipe.self) { recipe in
                     RecipeDetailView(recipe: recipe, cookDestination: cookDestination)
+                        .navigationTransition(.zoom(sourceID: recipe.id, in: cardNamespace))
                 }
                 .recipeDeletionAlert($deletion)
         }
@@ -72,6 +74,9 @@ public struct RecipeLibraryView<CookDestination: View>: View {
                 metadata: metadata(recipe),
                 imageData: recipe.imageData
             )
+            .matchedTransitionSource(id: recipe.id, in: cardNamespace) { source in
+                source.clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            }
         }
         .buttonStyle(.plain)
         .contextMenu {

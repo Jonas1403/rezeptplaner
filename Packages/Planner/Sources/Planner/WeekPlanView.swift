@@ -5,6 +5,7 @@ import SwiftUI
 
 public struct WeekPlanView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \PlannedMeal.day) private var meals: [PlannedMeal]
     @State private var week = PlanWeek(containing: .now)
     @State private var addRequest: AddMealRequest?
@@ -44,9 +45,11 @@ public struct WeekPlanView: View {
                         servings: meal.servings,
                         showsCancel: true,
                         onSave: { day, servings in
-                            meal.day = week.mealDate(on: day)
-                            meal.servings = servings
-                            try modelContext.saveOrRollback()
+                            try withAnimation(reduceMotion ? nil : Motion.standard) {
+                                meal.day = week.mealDate(on: day)
+                                meal.servings = servings
+                                try modelContext.saveOrRollback()
+                            }
                         },
                         onDone: { editedMeal = nil }
                     )
@@ -121,9 +124,12 @@ public struct WeekPlanView: View {
     }
 
     private func remove(_ meal: PlannedMeal) {
-        modelContext.delete(meal)
+        guard meal.isAvailable else { return }
         do {
-            try modelContext.saveOrRollback()
+            try withAnimation(reduceMotion ? nil : Motion.standard) {
+                modelContext.delete(meal)
+                try modelContext.saveOrRollback()
+            }
         } catch {
             saveError = error.localizedDescription
         }

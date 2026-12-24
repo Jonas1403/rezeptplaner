@@ -15,6 +15,7 @@ public struct ServingsStepper: View {
             Text(valueText)
                 .font(AppFont.body)
                 .monospacedDigit()
+                .modifier(RollingNumber(trigger: servings, contentTransition: .numericText(value: Double(servings))))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
             Stepper("Portionen", value: $servings, in: range)

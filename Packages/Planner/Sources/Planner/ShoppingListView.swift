@@ -5,12 +5,15 @@ import SwiftUI
 
 public struct ShoppingListView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var meals: [PlannedMeal]
     @Query private var checks: [ShoppingCheck]
     @Query(sort: \ManualShoppingItem.createdAt) private var manualItems: [ManualShoppingItem]
     @State private var week = PlanWeek(containing: .now)
     @State private var newItemName = ""
     @State private var saveError: String?
+    /// Zählt nur gesetzte Haken, löst die Haptik aus.
+    @State private var checkCount = 0
 
     public init() {}
 
@@ -46,6 +49,7 @@ public struct ShoppingListView: View {
                         .disabled(open.isEmpty && openManual.isEmpty)
                     }
                 }
+                .sensoryFeedback(.impact(weight: .light), trigger: checkCount)
                 .saveErrorAlert($saveError)
                 .task { deleteOutdatedChecks() }
                 .task { await scrollToEndIfRequested(proxy) }
@@ -111,8 +115,9 @@ public struct ShoppingListView: View {
             }
             if !manual.isEmpty {
                 Button(role: .destructive) {
-                    manual.forEach { modelContext.delete($0) }
-                    save()
+                    save {
+                        for item in manual where item.isAvailable { modelContext.delete(item) }
+                    }
                 } label: {
                     Text("Erledigte eigene Einträge löschen")
                         .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
@@ -131,20 +136,25 @@ public struct ShoppingListView: View {
             origin: item.recipeTitles.joined(separator: ", "),
             isChecked: isChecked
         ) { newValue in
-            ShoppingChecks.setChecked(newValue, item: item, in: week, existing: checks, context: modelContext)
-            save()
+            let isSaved = save {
+                // Frisch geladen: Beim Tipp auf eine noch ausblendende Zeile wäre `checks` veraltet.
+                let existing = try modelContext.fetch(FetchDescriptor<ShoppingCheck>())
+                ShoppingChecks.setChecked(newValue, item: item, in: week, existing: existing, context: modelContext)
+            }
+            if isSaved, newValue { checkCount += 1 }
         }
     }
 
     private func manualRow(_ item: ManualShoppingItem) -> some View {
         ShoppingRow(name: item.name, amount: nil, origin: nil, isChecked: item.isChecked) { newValue in
-            item.isChecked = newValue
-            save()
+            guard item.isAvailable else { return }
+            let isSaved = save { item.isChecked = newValue }
+            if isSaved, newValue { checkCount += 1 }
         }
         .swipeActions(edge: .trailing) {
             Button("Löschen", systemImage: "trash", role: .destructive) {
-                modelContext.delete(item)
-                save()
+                guard item.isAvailable else { return }
+                save { modelContext.delete(item) }
             }
         }
     }
@@ -152,9 +162,8 @@ public struct ShoppingListView: View {
     private func addManualItem() {
         let name = newItemName.trimmed
         guard !name.isEmpty else { return }
-        modelContext.insert(ManualShoppingItem(name: name))
         // Bei einem Fehler bleibt die Eingabe stehen.
-        if save() { newItemName = "" }
+        if save({ modelContext.insert(ManualShoppingItem(name: name)) }) { newItemName = "" }
     }
 
     private static let endID = "Listenende"
@@ -175,14 +184,20 @@ public struct ShoppingListView: View {
             ShoppingChecks.isOutdated(ShoppingCheckRecord($0), currentWeek: currentWeek)
         }
         guard hasOutdated else { return }
-        ShoppingChecks.deleteOutdated(checks, currentWeek: currentWeek, context: modelContext)
-        save()
+        // Läuft beim Erscheinen, deshalb ohne Bewegung.
+        save(animated: false) {
+            ShoppingChecks.deleteOutdated(checks, currentWeek: currentWeek, context: modelContext)
+        }
     }
 
     @discardableResult
-    private func save() -> Bool {
+    private func save(animated: Bool = true, _ change: () throws -> Void) -> Bool {
         do {
-            try modelContext.saveOrRollback()
+            // Ändern und Speichern in einem Zug, sonst wechselt ein neuer Eintrag mitten in der Bewegung seine ID.
+            try withAnimation(animated && !reduceMotion ? Motion.standard : nil) {
+                try change()
+                try modelContext.saveOrRollback()
+            }
             return true
         } catch {
             saveError = error.localizedDescription

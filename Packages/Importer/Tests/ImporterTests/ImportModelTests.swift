@@ -67,10 +67,30 @@ import Testing
         model.importInput()
         for await _ in started { break }
         let task = model.task
-        model.returnToInput()
+        model.cancelLoading()
         await task?.value
         #expect(model.phase == .input)
         #expect(model.input == "https://kueche.example/suppe")
+    }
+
+    /// Beim Übergang ist die alte Seite noch kurz da, ihre Buttons dürfen dann nichts mehr auslösen.
+    @Test func lateTapsOnThePreviousPageDoNothing() async {
+        let model = model()
+        model.input = Self.text
+        model.importInput()
+        let task = model.task
+        model.importInput()
+        model.retry()
+        model.createManually()
+        #expect(model.phase == .loading)
+        #expect(model.task == task)
+
+        await task?.value
+        model.draft.title = "Reissalat mit Gurke"
+        model.cancelLoading()
+        model.importInput()
+        #expect(model.phase == .preview)
+        #expect(model.draft.title == "Reissalat mit Gurke")
     }
 
     @Test func manualRecipeAsksOnlyAfterChanges() {

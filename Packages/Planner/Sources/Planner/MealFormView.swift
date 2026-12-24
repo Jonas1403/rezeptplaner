@@ -71,6 +71,7 @@ struct MealFormView: View {
 struct AddMealView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \Recipe.title) private var recipes: [Recipe]
     @State private var query = ""
     private let day: Date
@@ -98,7 +99,9 @@ struct AddMealView: View {
                         servings: recipe.servings,
                         showsCancel: false,
                         onSave: { day, servings in
-                            try modelContext.plan(recipe, on: day, servings: servings)
+                            try withAnimation(reduceMotion ? nil : Motion.standard) {
+                                try modelContext.plan(recipe, on: day, servings: servings)
+                            }
                         },
                         onDone: { dismiss() }
                     )

@@ -7,6 +7,7 @@ import UIKit
 public struct RecipeImage: View {
     private let data: Data?
     private let maxPixelSize: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var image: UIImage?
 
     public init(data: Data?, maxPixelSize: Int = 1200) {
@@ -21,10 +22,12 @@ public struct RecipeImage: View {
             endPoint: .bottomTrailing
         )
         .overlay {
-            if let image {
+            // Aus dem Zwischenspeicher sofort: Beim Zoom von der Karte ins Detail blitzt sonst der Platzhalter auf.
+            if let image = image ?? data.flatMap({ ThumbnailCache.image(for: $0, maxPixelSize: maxPixelSize) }) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
+                    .transition(.opacity)
             } else {
                 Image(systemName: "fork.knife")
                     .font(.largeTitle)
@@ -33,6 +36,7 @@ public struct RecipeImage: View {
                     .dynamicTypeSize(.large)
             }
         }
+        .animation(reduceMotion ? nil : Motion.standard, value: image)
         .clipped()
         .contentShape(Rectangle())
         .accessibilityHidden(true)
@@ -41,9 +45,36 @@ public struct RecipeImage: View {
                 image = nil
                 return
             }
+            if let cached = ThumbnailCache.image(for: data, maxPixelSize: maxPixelSize) {
+                image = cached
+                return
+            }
             let thumbnail = await ImageDecoder.thumbnail(from: data, maxPixelSize: maxPixelSize)
-            if !Task.isCancelled { image = thumbnail }
+            guard !Task.isCancelled else { return }
+            image = thumbnail
+            if let thumbnail { ThumbnailCache.store(thumbnail, for: data, maxPixelSize: maxPixelSize) }
         }
+    }
+}
+
+@MainActor
+private enum ThumbnailCache {
+    private static let cache = {
+        let cache = NSCache<NSArray, UIImage>()
+        cache.countLimit = 20
+        return cache
+    }()
+
+    static func image(for data: Data, maxPixelSize: Int) -> UIImage? {
+        cache.object(forKey: key(data, maxPixelSize))
+    }
+
+    static func store(_ image: UIImage, for data: Data, maxPixelSize: Int) {
+        cache.setObject(image, forKey: key(data, maxPixelSize))
+    }
+
+    private static func key(_ data: Data, _ maxPixelSize: Int) -> NSArray {
+        [data as NSData, maxPixelSize as NSNumber]
     }
 }
 

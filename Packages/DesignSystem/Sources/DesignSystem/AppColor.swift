@@ -11,6 +11,9 @@ public enum AppColor {
     public static let success = dynamic(light: 0x1F7A3D, dark: 0x5FD38A, lightHighContrast: 0x145529, darkHighContrast: 0x9BE8B6)
     public static let warning = dynamic(light: 0x8F5200, dark: 0xFFB84D, lightHighContrast: 0x663A00, darkHighContrast: 0xFFD394)
 
+    /// Nebentext, der gut lesbar sein muss, z. B. Mengen. Mindestens 5:1, `.secondary` erreicht in Hell nur etwa 3,7:1.
+    public static let secondaryText = dynamic(light: 0x5E5E63, dark: 0xAEAEB2, lightHighContrast: 0x3C3C43, darkHighContrast: 0xD1D1D6)
+
     /// Hintergrund eines Screens mit Karten.
     public static let background = Color(uiColor: .systemGroupedBackground)
     /// Fläche von Karten auf `background`.

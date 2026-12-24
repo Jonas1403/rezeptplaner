@@ -40,23 +40,37 @@ public struct ImportView: View {
         .onChange(of: model.phase) { UIAccessibility.post(notification: .screenChanged, argument: nil) }
     }
 
-    @ViewBuilder private var content: some View {
+    /// Zur Eingabe geht es immer zurück, zu allem anderen vorwärts. Die Richtung hängt deshalb nur vom Ziel ab.
+    private var content: some View {
+        ZStack {
+            switch model.phase {
+            case .input:
+                ImportInputView(model: model)
+                    .directionalTransition(.backward)
+            case .loading:
+                LoadingState("Rezept wird gelesen …", systemImage: "text.viewfinder")
+                    .safeAreaInset(edge: .bottom) {
+                        secondaryButton("Import abbrechen") { model.cancelLoading() }
+                    }
+                    .directionalTransition(.forward)
+            case .failed(let error):
+                failure(error)
+                    .directionalTransition(.forward)
+            case .preview:
+                ImportPreviewView(draft: $model.draft)
+                    .directionalTransition(.forward)
+            }
+        }
+        // Bei „Bewegung reduzieren“ überblendet der Baustein nur.
+        .animation(Motion.standard, value: model.phase)
+        // Außerhalb der Seiten, weil beim Übergang kurz zwei davon da sind.
+        .navigationTitle(title)
+    }
+
+    private var title: String {
         switch model.phase {
-        case .input:
-            ImportInputView(model: model)
-                .navigationTitle("Rezept hinzufügen")
-        case .loading:
-            LoadingState("Rezept wird gelesen …")
-                .safeAreaInset(edge: .bottom) {
-                    secondaryButton("Import abbrechen") { model.returnToInput() }
-                }
-                .navigationTitle("Rezept hinzufügen")
-        case .failed(let error):
-            failure(error)
-                .navigationTitle("Rezept hinzufügen")
-        case .preview:
-            ImportPreviewView(draft: $model.draft)
-                .navigationTitle(model.isManual ? "Neues Rezept" : "Prüfen")
+        case .input, .loading, .failed: "Rezept hinzufügen"
+        case .preview: model.isManual ? "Neues Rezept" : "Prüfen"
         }
     }
 

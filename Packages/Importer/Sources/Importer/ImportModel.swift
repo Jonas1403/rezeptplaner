@@ -17,6 +17,8 @@ final class ImportModel {
     /// Link oder Rezepttext. Bleibt bei Fehlern und nach dem Abbrechen erhalten.
     var input: String
     var draft = PreviewDraft()
+    /// War das Textfeld aktiv, als die Eingabe verlassen wurde? Dann ist es das nach der Rückkehr wieder.
+    @ObservationIgnored var wasInputFocused = false
 
     @ObservationIgnored private(set) var task: Task<Void, Never>?
     @ObservationIgnored private var lastSource: SourceProvider?
@@ -50,11 +52,18 @@ final class ImportModel {
     func startIfPending() {
         guard startsAutomatically else { return }
         startsAutomatically = false
-        importInput()
+        startInput()
     }
 
+    // Die folgenden Aktionen gelten nur in ihrer Phase: Beim Übergang ist die alte Seite noch kurz zu sehen,
+    // und ein schon begonnener Tipp darf nichts doppelt starten oder verwerfen.
+
     func importInput() {
-        guard canImport else { return }
+        guard phase == .input, canImport else { return }
+        startInput()
+    }
+
+    private func startInput() {
         let source = Self.source(from: input)
         start { source }
     }
@@ -78,7 +87,13 @@ final class ImportModel {
     }
 
     func retry() {
+        guard case .failed = phase else { return }
         if let lastSource { start(lastSource) } else { returnToInput() }
+    }
+
+    func cancelLoading() {
+        guard phase == .loading else { return }
+        returnToInput()
     }
 
     /// Bricht einen laufenden Import ab und zeigt wieder die Eingabe.
@@ -93,6 +108,7 @@ final class ImportModel {
     }
 
     func createManually() {
+        guard phase == .input else { return }
         cancel()
         draft = PreviewDraft()
         untouchedDraft = draft

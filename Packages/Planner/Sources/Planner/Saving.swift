@@ -21,8 +21,8 @@ extension ModelContext {
     }
 }
 
-extension Recipe {
-    /// Gelöschte Modelle dürfen nicht mehr gelesen werden, etwa während die Detailansicht noch ausblendet.
+extension PersistentModel {
+    /// Gelöschte Modelle dürfen nicht mehr gelesen werden, etwa während ihre Zeile oder die Detailansicht noch ausblendet.
     var isAvailable: Bool {
         !isDeleted && modelContext != nil
     }

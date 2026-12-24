@@ -7,6 +7,7 @@ import SwiftUI
 struct ImportPreviewView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var draft: PreviewDraft
     @State private var editMode: EditMode = .inactive
     @State private var saveError: String?
@@ -40,7 +41,7 @@ struct ImportPreviewView: View {
             }
             ToolbarItem(placement: .bottomBar) {
                 Button(editMode.isEditing ? "Sortieren beenden" : "Sortieren und löschen") {
-                    withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                    withAnimation(reduceMotion ? nil : Motion.standard) { editMode = editMode.isEditing ? .inactive : .active }
                 }
             }
         }
