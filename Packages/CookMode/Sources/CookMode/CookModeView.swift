@@ -54,7 +54,7 @@ public struct CookModeView: View {
                 if phase == .active { Task { await store.retryNotifications() } }
             }
             #if DEBUG
-            .onAppear(perform: placeScreenshotTimer)
+            .onAppear(perform: applyScreenshotArguments)
             #endif
             .onDisappear { store.removeFinished(among: stepIDs) }
     }
@@ -157,18 +157,22 @@ public struct CookModeView: View {
     // MARK: Timer
 
     #if DEBUG
-    /// `-screenshotTimer running|finished` zeigt den Timer des aktuellen Schritts in diesem Zustand.
-    private func placeScreenshotTimer() {
-        guard let state = UserDefaults.standard.string(forKey: "screenshotTimer"),
-              ["running", "finished"].contains(state),
-              recipe.steps.indices.contains(progress.index),
-              let seconds = timerSeconds(for: recipe.steps[progress.index]) else { return }
-        store.placeForScreenshot(
-            id: recipe.steps[progress.index].id,
-            title: recipe.title,
-            seconds: seconds,
-            isFinished: state == "finished"
-        )
+    /// Zustände für CI-Screenshots: `-screenshotTimer running|paused|finished` für den aktuellen Schritt,
+    /// `-showIngredientsSheet YES` und `-showCookingFinished YES`.
+    private func applyScreenshotArguments() {
+        let defaults = UserDefaults.standard
+        if let state = defaults.string(forKey: "screenshotTimer").flatMap(CookTimerStore.ScreenshotState.init(rawValue:)),
+           recipe.steps.indices.contains(progress.index),
+           let seconds = timerSeconds(for: recipe.steps[progress.index]) {
+            store.placeForScreenshot(id: recipe.steps[progress.index].id, title: recipe.title, seconds: seconds, state: state)
+        }
+        if defaults.bool(forKey: "showIngredientsSheet") {
+            showsIngredients = true
+        }
+        if defaults.bool(forKey: "showCookingFinished") {
+            progress = CookProgress(stepCount: recipe.steps.count, initialStep: recipe.steps.count - 1)
+            progress.advance()
+        }
     }
     #endif
 

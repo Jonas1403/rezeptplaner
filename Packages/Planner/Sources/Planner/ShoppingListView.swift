@@ -36,6 +36,8 @@ public struct ShoppingListView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            // `-scrollToEnd YES` zeigt das Listenende, nur für CI-Screenshots.
+            .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollToEnd") ? .bottom : nil)
             .navigationTitle("Einkauf")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

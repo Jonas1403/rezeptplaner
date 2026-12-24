@@ -108,10 +108,19 @@ final class CookTimerStore {
     }
 
     #if DEBUG
+    enum ScreenshotState: String {
+        case running, paused, finished
+    }
+
     /// Setzt einen Timer für CI-Screenshots, ohne Mitteilung und ohne Erlaubnisabfrage.
-    func placeForScreenshot(id: UUID, title: String, seconds: Int, isFinished: Bool) {
-        let end = now().addingTimeInterval(isFinished ? 0 : TimeInterval(seconds) * 0.7)
-        timers = [CookTimer(id: id, title: title, totalSeconds: seconds, state: .running(end: end))]
+    func placeForScreenshot(id: UUID, title: String, seconds: Int, state: ScreenshotState) {
+        let remaining = TimeInterval(seconds) * 0.7
+        let timerState: CookTimer.State = switch state {
+        case .running: .running(end: now().addingTimeInterval(remaining))
+        case .paused: .paused(remaining: remaining)
+        case .finished: .running(end: now())
+        }
+        timers = [CookTimer(id: id, title: title, totalSeconds: seconds, state: timerState)]
     }
     #endif
 

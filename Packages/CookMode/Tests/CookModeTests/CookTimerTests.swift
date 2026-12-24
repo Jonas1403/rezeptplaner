@@ -136,9 +136,11 @@ struct CookTimerTests {
     }
 
     @Test func screenshotTimerNeverAsksForPermission() async {
-        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, isFinished: false)
+        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, state: .running)
         #expect(remaining == 70)
-        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, isFinished: true)
+        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, state: .paused)
+        #expect(store.timer(for: id)?.state == .paused(remaining: 70))
+        store.placeForScreenshot(id: id, title: "Kochen", seconds: 100, state: .finished)
         #expect(store.timer(for: id)?.isFinished(at: clock.now) == true)
         await store.retryNotifications()
         #expect(notifier.authorizationRequests == 0)

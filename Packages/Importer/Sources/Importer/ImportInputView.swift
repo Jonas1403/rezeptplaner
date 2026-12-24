@@ -20,7 +20,6 @@ struct ImportInputView: View {
                     let text = texts.joined(separator: "\n")
                     Task { @MainActor in model.paste(text) }
                 }
-                .controlSize(.large)
                 .tint(AppColor.accentFill)
                 .frame(minHeight: TapTarget.minimum)
                 rowButton("Rezept lesen", systemImage: "text.viewfinder") { model.importInput() }

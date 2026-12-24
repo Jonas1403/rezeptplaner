@@ -33,7 +33,7 @@ variants() { # name launch-argumente...
 
 for tab in recipes week shopping; do
   variants "$tab" -demoData -tab "$tab"
-  shot "$tab-empty" light large -emptyStore -tab "$tab"
+  [ "$tab" = shopping ] || shot "$tab-empty" light large -emptyStore -tab "$tab"
 done
 for screen in detail edit cook cook-timer import import-preview import-error import-loading; do
   variants "$screen" -demoData -screen "$screen"
@@ -44,5 +44,10 @@ variants cook-running -demoData -screen cook-timer -screenshotTimer running
 variants cook-finished -demoData -screen cook-timer -screenshotTimer finished
 variants detail-image -demoData -demoImage -screen detail
 variants plan-sheet -demoData -screen detail -showPlanSheet YES
-variants shopping-checked -emptyStore -demoManualItems -tab shopping
+variants shopping-empty -emptyStore -tab shopping
+variants shopping-checked -demoData -demoManualItems -tab shopping -scrollToEnd YES
+variants meal-edit -demoData -tab week -showEditMealSheet YES
+variants cook-paused -demoData -screen cook-timer -screenshotTimer paused
+variants cook-ingredients -demoData -screen cook -showIngredientsSheet YES
+variants cook-done -demoData -screen cook -showCookingFinished YES
 shot recipes-image light large -demoData -demoImage -tab recipes

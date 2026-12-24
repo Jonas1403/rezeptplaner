@@ -18,50 +18,63 @@ Pro Screen prüfen:
 Quellen: developer.apple.com/design/human-interface-guidelines (color, typography, accessibility, lists-and-tables,
 materials, buttons, steppers, loading), developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass
 
-## Prüfstand (Commit 23fa7b6, 24.12.2026)
-Bilder zeigen jeweils nur den oberen Bildschirmausschnitt. VoiceOver und Tippflächen sind im Code geprüft, nicht am Gerät.
+## Prüfstand (Commit 7b08c68, 24.12.2026)
+Alle 55 Bilder angesehen, keines ist leer. Sie zeigen jeweils nur den oberen Bildschirmausschnitt.
+VoiceOver und Tippflächen sind im Code geprüft, nicht am Gerät. Leerzustände gibt es nur in Hell und normaler Schrift,
+Ausnahme ist `shopping-checked`.
 
 Zeichen: ✓ geprüft und in Ordnung, F*n* siehe Finding, ? noch ungeprüft, – trifft nicht zu.
 
 | Screen | Hell | Dunkel | Große Schrift | VoiceOver (Code) | Tippflächen (Code) | Leer / Laden / Fehler | Standardkomponenten |
 |---|---|---|---|---|---|---|---|
-| recipes | ✓ | ? Bild leer | ✓ | ✓ | ✓ | Leer: ? Bild leer | ✓ |
-| week | ✓ | ✓ | ✓ | F12 | ✓ | Leer: ✓ | ✓ |
-| shopping | ? Bild leer | ✓ | F9 | F12 | ✓ | Leer: ✓ | ✓ |
-| detail | F1, F2, F3 | F1, F2 | F1, F2 | ✓ | F13 | ? | ✓ |
-| edit | F5 | F5 | F5 | F11 | F13, F14 | – | ✓ |
-| cook | F3, F4 | F4 | F4 | ✓ | ✓ | ? | ✓ |
-| cook-timer | F3, F4 | F4 | F4 | ✓ | F7 | ? | ✓ |
-| cook-machine | F3, F4 | F4 | F4, F10 | ✓ | F7 | – | ✓ |
-| import | F6 | F6 | F6 | ✓ | F8 | Laden: ? | ✓ |
-| import-preview | ✓ | ✓ | F5 | F11 | F13, F14 | – | ✓ |
+| recipes | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: ✓ | ✓ |
+| recipes-image | ✓ | ? | ? | ✓ | ✓ | – | ✓ |
+| week | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: ✓ | ✓ |
+| shopping | ✓ | ✓ | ✓ | ✓ | ✓ | Leer: F15 | ✓ |
+| shopping-checked | ? verdeckt | ? verdeckt | F15 | ✓ | ✓ | Leer: F15 | ✓ |
+| detail, detail-image | ✓ | ✓ | ✓ | ✓ | F13 | ? | ✓ |
+| plan-sheet | ✓ | ✓ | ✓, F16 | ✓ | F13 | – | ✓ |
+| edit | ✓ | ✓ | ✓ | ✓ | F13, F14 | – | ✓ |
+| cook | ✓ | ✓ | ✓ | ✓ | ✓ | ? | ✓ |
+| cook-timer | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| cook-running | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| cook-finished | F17 | F17 | F17 | ✓ | ✓ | – | ✓ |
+| cook-machine | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| import | ✓ | ✓ | ✓ | ✓ | F8 | siehe import-loading, import-error | ✓ |
+| import-loading | ✓ | ✓ | ✓ | ✓ | ✓ | Laden: ✓ | ✓ |
+| import-preview | ✓ | ✓ | ✓ | ✓ | F13, F14 | – | ✓ |
 | import-error | ✓ | ✓ | ✓ | ✓ | ✓ | Fehler: ✓ | ✓ |
 
-Ohne Screenshot und damit ungeprüft: Einplanen und Ändern (`MealFormView`), Gericht auswählen, Zutaten im Kochmodus,
-laufender, pausierter und abgelaufener Timer, Timer anderer Schritte, Hinweis auf ausgeschaltete Mitteilungen,
-Abschluss des Kochmodus, Ladezustand des Imports, „Keine Treffer“, abgehakte Einkaufszeilen, Fehlerhinweise
-in Formularen, Rezepte mit echtem Bild.
+Ohne brauchbares Bild und damit ungeprüft:
+- Einkauf: Abschnitt „Erledigt“. In `shopping-checked` liegt „Backpapier“ hinter der Tab-Leiste, bei großer Schrift außerhalb des Bildes. Abgehakte Planzutaten mit Rezeptzeile fehlen ganz.
+- Kochmodus: pausierter Timer, Timer anderer Schritte, Hinweis auf ausgeschaltete Mitteilungen, Abschluss, Zutaten-Sheet, Leerzustände.
+- Planung: „Planung ändern“, Gericht auswählen, „Keine Treffer“, gelöschtes Rezept, Fehlerhinweise in Formularen.
+- Teilen-Erweiterung.
 
-Nur am Gerät prüfbar: Lesereihenfolge und Ansagen mit VoiceOver, tatsächliche Trefferflächen, Haptik,
-„Kontrast erhöhen“, „Transparenz reduzieren“, Lesbarkeit des Timers aus Entfernung, aktiver „Einsetzen“-Button.
+Nur am Gerät prüfbar: Lesereihenfolge und Ansagen mit VoiceOver, tatsächliche Trefferflächen (auch F14), Haptik,
+„Kontrast erhöhen“, „Transparenz reduzieren“, Lesbarkeit des Timers aus Entfernung, aktiver „Einsetzen“-Button,
+letzte Zeile über der unteren Leiste.
 
 ## Findings
 | Nr. | Schwere | Screen | Problem und Vorschlag | Zuständig | Status |
 |---|---|---|---|---|---|
-| F1 | blockiert | detail | Titel oben links angeschnitten. `listRowInsets(EdgeInsets())` legt ihn in die abgerundete Ecke der Listenzeile. Horizontal `Spacing.large`, vertikal `Spacing.small` als Einzug setzen. | planner | offen |
-| F2 | blockiert | detail | Play-Symbol auf „Kochen“ in Hell unsichtbar (1:1), in Dunkel 2,7:1. Die Liste färbt Label-Symbole in der Akzentfarbe. `primaryActionStyle()` setzt das Symbol jetzt selbst auf Weiß. | designer | behoben, neuer Screenshot nötig |
-| F3 | sollte | detail, cook* | Akzenttext auf getönten Buttons („Einplanen“, „Zurück“) in Hell nur 4,05:1. Akzentfarbe abgedunkelt, rechnerisch 4,7:1. | designer | behoben, neuer Screenshot nötig |
-| F4 | blockiert | cook* | „Geeignet“ und „Nicht eindeutig“ nur 2,3:1 (hell) und 2,9:1 (dunkel). `.secondary` ist im Label der `DisclosureGroup` relativ zur Akzentfarbe. `Color.primary` verwenden. | cookmode | offen |
-| F5 | sollte | edit, import-preview | Leistentitel abgeschnitten: „Rezept bear…“, bei großer Schrift „Reze…“ und „Rezept…“. Kürzer benennen („Bearbeiten“, „Prüfen“) und Abbrechen/Schließen als Symbol `xmark` mit Textlabel. | planner, importer | offen |
-| F6 | sollte | import | „Rezept lesen“ sieht deaktiviert wie aktiv aus (21:1). Zeile bei `!model.canImport` auf `opacity(0.4)` setzen. | importer | offen |
-| F7 | sollte | cook-timer, cook-machine | `minHeight` liegt außen an Button und Link, die Trefferfläche bleibt texthoch: „Mitteilungen einschalten“, Quellen-Links. „Quellen“ hat gar keine Mindesthöhe. Rahmen und `contentShape` ins Label ziehen. | cookmode | offen |
-| F8 | sollte | import | „Einsetzen“ ist nur etwa 34 pt hoch, der äußere Rahmen vergrößert den Button nicht. `.controlSize(.large)` setzen. | importer | offen |
-| F9 | kann | shopping | Bei großer Schrift ist die Rezeptzeile gegenüber dem Namen eingerückt, `originInset` skaliert anders als das Symbol. `IngredientRow(detail:)` nutzen, `originInset` entfällt. | planner | Baustein fertig, Umbau offen |
-| F10 | kann | cook-machine | Bei großer Schrift bricht „Dreh-richtung“ neben dem Wert um. Name und Wert bei Accessibility-Größen stapeln. | cookmode | offen |
-| F11 | kann | edit, import-preview | VoiceOver liest in jeder Zutatenzeile nur „Menge“ und „Einheit“. Zutat ergänzen: `.accessibilityLabel("Menge, \(field.name)")`. | planner, importer | offen |
-| F12 | kann | week, shopping | Nach „Nächste Woche“ sagt VoiceOver die neue Woche nicht an. `.accessibilityValue(week.title())` an beide Pfeile. | planner | offen |
-| F13 | kann | detail, edit, import-preview | Der System-Stepper ist 32 pt hoch, unter unserer 44-pt-Regel, über dem HIG-Minimum von 28 pt. Kein Nachbau, da Standardkomponente. | Lead | Ausnahme bestätigen |
+| F1 | blockiert | detail | Titel oben links angeschnitten. | planner | behoben, am Bild bestätigt |
+| F2 | blockiert | detail | Play-Symbol auf „Kochen“ unsichtbar. | designer | behoben, gemessen 7,0:1 in Hell und Dunkel |
+| F3 | sollte | detail, cook* | Akzenttext auf getönten Buttons zu schwach. | designer | behoben, gemessen mindestens 4,7:1 in Hell und Dunkel |
+| F4 | blockiert | cook* | „Geeignet“ und „Nicht eindeutig“ zu blass. | cookmode | behoben, gemessen 21:1 (hell) und 17:1 (dunkel) |
+| F5 | sollte | edit, import-preview | Leistentitel abgeschnitten. | planner, importer | behoben, am Bild bestätigt |
+| F6 | sollte | import | „Rezept lesen“ sah deaktiviert wie aktiv aus. | importer | behoben, am Bild bestätigt |
+| F7 | sollte | cook-timer, cook-machine | Trefferfläche von „Mitteilungen einschalten“ und Quellen nur texthoch. | cookmode | behoben im Code, am Gerät gegenprüfen |
+| F8 | sollte | import | „Einsetzen“ ist weiter nur 34 pt hoch (gemessen), bei großer Schrift 53 pt. `.controlSize(.large)` hat nichts bewirkt und kann weg. Vorschlag: als Systemkomponente Ausnahme wie F13, da über dem HIG-Minimum von 28 pt. | importer, Entscheidung Lead | offen |
+| F9 | kann | shopping | Rezeptzeile bei großer Schrift eingerückt. | planner | behoben, am Bild bestätigt |
+| F10 | kann | cook-machine | „Dreh-richtung“ brach neben dem Wert um. | cookmode | behoben, am Bild bestätigt (Stufe; Drehrichtung teils verdeckt) |
+| F11 | kann | edit, import-preview | VoiceOver nannte bei Menge und Einheit die Zutat nicht. | planner, importer | behoben im Code, am Gerät gegenprüfen |
+| F12 | kann | week, shopping | Wochenwechsel wurde nicht angesagt. | planner | behoben im Code, am Gerät gegenprüfen |
+| F13 | kann | detail, edit, import-preview, plan-sheet | Der System-Stepper ist 32 pt hoch, unter unserer 44-pt-Regel, über dem HIG-Minimum von 28 pt. | Lead | Ausnahme, vom Lead entschieden: System-Stepper bleibt |
 | F14 | kann | edit, import-preview | Trefferfläche von Textfeldern und kurzer Einheit („g“) im Code nicht belegbar. | Nutzer | am Gerät prüfen |
+| F15 | sollte | shopping (leer) | Bei großer Schrift ist der Titel des Leerzustands abgeschnitten: „Noch keine Zut…“. Titel in `EmptyState` und `ErrorState` darf jetzt in die Höhe wachsen. | designer | geändert, noch nicht gebaut, neuer Screenshot nötig |
+| F16 | sollte | Planung ändern | Aus `plan-sheet-xl` abgeleitet, nicht abgebildet: „Einplanen“ passt gerade noch zwischen „Abbrechen“ und „Sichern“, das längere „Planung ändern“ wird voraussichtlich abgeschnitten. Wie bei F5 `xmark` mit Textlabel verwenden. Dabei „Sichern“ in „Speichern“ ändern, so heißt es in den anderen Formularen. | planner | offen |
+| F17 | kann | cook-finished | Unter dem abgelaufenen Timer steht weiter „Der Timer bleibt aktiv, auch wenn du den Kochmodus verlässt.“ Nur bei laufendem Timer zeigen. | cookmode | offen |
 
 Geprüft und kein Finding:
 - „Sortieren und löschen“ schwebt über Zeilen. Das ist das normale Verhalten der unteren Leiste in iOS 26, die Zeilen lassen sich darunter hervorscrollen. Ob die letzte Zeile frei wird, ist am Gerät zu prüfen.

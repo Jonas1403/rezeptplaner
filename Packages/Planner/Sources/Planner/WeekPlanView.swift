@@ -53,6 +53,12 @@ public struct WeekPlanView: View {
                 }
             }
             .saveErrorAlert($saveError)
+            .task {
+                // `-showEditMealSheet YES` öffnet das Sheet sofort, nur für CI-Screenshots.
+                if UserDefaults.standard.bool(forKey: "showEditMealSheet") {
+                    editedMeal = meals.first { week.contains($0.day) }
+                }
+            }
         }
     }
 

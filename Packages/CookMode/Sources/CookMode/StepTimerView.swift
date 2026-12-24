@@ -26,14 +26,15 @@ struct StepTimerView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
+                    if displayState(of: timer, at: context.date) == .running, store.notificationsAllowed != false {
+                        Text("Der Timer bleibt aktiv, auch wenn du den Kochmodus verlässt.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             if store.notificationsAllowed == false {
                 notificationHint
-            } else if store.timer(for: id) != nil {
-                Text("Der Timer bleibt aktiv, auch wenn du den Kochmodus verlässt.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .padding(Spacing.large)

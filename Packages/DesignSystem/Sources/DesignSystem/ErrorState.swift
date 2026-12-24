@@ -20,7 +20,12 @@ public struct ErrorState: View {
 
     public var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: "exclamationmark.triangle")
+            Label {
+                // In einer Listenzeile wird der Titel bei großer Schrift sonst abgeschnitten.
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
         } description: {
             Text(message)
         } actions: {

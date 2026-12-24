@@ -43,6 +43,10 @@ enum ScreenshotData {
     static func addManualItems(in context: ModelContext) {
         context.insert(ManualShoppingItem(name: "Milch"))
         context.insert(ManualShoppingItem(name: "Backpapier", isChecked: true))
+        // Schlüsselform siehe ShoppingItem.itemKey im Planner. Die Menge deckt jeden Bedarf der Demodaten.
+        if let week = Calendar.current.dateInterval(of: .weekOfYear, for: .now) {
+            context.insert(ShoppingCheck(itemKey: "tomate|mass", weekStart: week.start, amount: 10_000))
+        }
     }
 }
 

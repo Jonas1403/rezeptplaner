@@ -25,7 +25,12 @@ public struct EmptyState: View {
 
     public var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: systemImage)
+            Label {
+                // In einer Listenzeile wird der Titel bei großer Schrift sonst abgeschnitten.
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: systemImage)
+            }
         } description: {
             Text(message)
         } actions: {

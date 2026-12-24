@@ -47,11 +47,11 @@ struct MealFormView: View {
         .toolbar {
             if showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", action: onDone)
+                    Button("Abbrechen", systemImage: "xmark", action: onDone)
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Sichern", action: save)
+                Button("Speichern", action: save)
             }
         }
         .saveErrorAlert($saveError)
@@ -87,7 +87,7 @@ struct AddMealView: View {
                 .searchable(text: $query, prompt: "Titel oder Zutat")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Abbrechen") { dismiss() }
+                        Button("Abbrechen", systemImage: "xmark") { dismiss() }
                     }
                 }
                 .navigationDestination(for: Recipe.self) { recipe in
