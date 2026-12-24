@@ -8,6 +8,6 @@ let package = Package(
     dependencies: [.package(path: "../Core"), .package(path: "../DesignSystem")],
     targets: [
         .target(name: "CookMode", dependencies: ["Core", "DesignSystem"]),
-        .testTarget(name: "CookModeTests", dependencies: ["CookMode"]),
+        .testTarget(name: "CookModeTests", dependencies: ["CookMode", "Core"]),
     ]
 )
