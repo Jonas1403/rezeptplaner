@@ -5,8 +5,10 @@ import UIKit
 /// Timer eines Schritts mit Bedienung.
 struct StepTimerView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let id: UUID
-    let title: String
+    let recipeTitle: String
+    let stepNumber: Int
     let seconds: Int
     let store: CookTimerStore
 
@@ -14,27 +16,29 @@ struct StepTimerView: View {
         VStack(spacing: Spacing.large) {
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
                 let timer = store.timer(for: id)
+                let state = displayState(of: timer, at: context.date)
                 VStack(spacing: Spacing.large) {
                     TimerDisplay(
                         remainingSeconds: timer?.remainingSeconds(at: context.date) ?? seconds,
                         totalSeconds: timer?.totalSeconds ?? seconds,
-                        state: displayState(of: timer, at: context.date)
+                        state: state
                     )
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Spacing.medium) { buttons(for: timer, at: context.date) }
-                        VStack(spacing: Spacing.medium) { buttons(for: timer, at: context.date) }
+                        HStack(spacing: Spacing.medium) { buttons(for: state) }
+                        VStack(spacing: Spacing.medium) { buttons(for: state) }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
-                    if displayState(of: timer, at: context.date) == .running, store.notificationsAllowed != false {
-                        Text("Der Timer bleibt aktiv, auch wenn du den Kochmodus verlässt.")
+                    .animation(reduceMotion ? nil : Motion.standard, value: state)
+                    if state == .running, timer?.delivery == .alarm {
+                        Text("Der Timer läuft weiter, auch wenn du die App schließt.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
             }
-            if store.notificationsAllowed == false {
-                notificationHint
+            if let timer = store.timer(for: id), let hint = store.hint(for: timer) {
+                hintView(hint)
             }
         }
         .padding(Spacing.large)
@@ -42,8 +46,8 @@ struct StepTimerView: View {
     }
 
     @ViewBuilder
-    private func buttons(for timer: CookTimer?, at date: Date) -> some View {
-        switch displayState(of: timer, at: date) {
+    private func buttons(for state: TimerDisplayState) -> some View {
+        switch state {
         case .ready:
             Button("Timer starten", systemImage: "play.fill", action: start)
         case .running:
@@ -60,24 +64,47 @@ struct StepTimerView: View {
         }
     }
 
-    private var notificationHint: some View {
+    private func hintView(_ hint: CookTimerStore.Hint) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Label("Mitteilungen sind ausgeschaltet. Der Timer meldet sich nur, solange dieser Kochmodus offen ist.", systemImage: "bell.slash")
+            Label(hintText(hint), systemImage: "bell.slash")
                 .font(.subheadline)
-            Button {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            } label: {
-                Text("Mitteilungen einschalten")
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
-                    .contentShape(Rectangle())
+            if let link = settingsLink(for: hint) {
+                Button {
+                    if let url = URL(string: link.url) { openURL(url) }
+                } label: {
+                    Text(link.title)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func hintText(_ hint: CookTimerStore.Hint) -> String {
+        switch hint {
+        case .alarmsDenied(notifies: true):
+            "Wecker und Timer sind für diese App ausgeschaltet. Du bekommst stattdessen eine Mitteilung. Im Stummmodus oder mit Fokus kannst du sie verpassen."
+        case .alarmsDenied(notifies: false):
+            "Wecker und Mitteilungen sind für diese App ausgeschaltet. Der Timer meldet sich nur, solange dieser Kochmodus offen ist."
+        case .alarmFailed(notifies: true):
+            "Der System-Timer ließ sich nicht stellen. Du bekommst stattdessen eine Mitteilung. Im Stummmodus oder mit Fokus kannst du sie verpassen."
+        case .alarmFailed(notifies: false):
+            "Der System-Timer ließ sich nicht stellen und Mitteilungen sind ausgeschaltet. Der Timer meldet sich nur, solange dieser Kochmodus offen ist."
+        }
+    }
+
+    private func settingsLink(for hint: CookTimerStore.Hint) -> (title: String, url: String)? {
+        switch hint {
+        case .alarmsDenied: ("In den Einstellungen erlauben", UIApplication.openSettingsURLString)
+        case .alarmFailed(notifies: false): ("Mitteilungen einschalten", UIApplication.openNotificationSettingsURLString)
+        case .alarmFailed(notifies: true): nil
+        }
+    }
+
     private func start() {
-        Task { await store.start(id: id, title: title, seconds: seconds) }
+        Task { await store.start(id: id, recipeTitle: recipeTitle, stepNumber: stepNumber, seconds: seconds) }
     }
 
     private func displayState(of timer: CookTimer?, at date: Date) -> TimerDisplayState {
@@ -89,6 +116,8 @@ struct StepTimerView: View {
 
 /// Aktive Timer anderer Schritte. Antippen führt zum Schritt.
 struct OtherTimersView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     struct Entry: Identifiable {
         let timer: CookTimer
         let stepIndex: Int
@@ -110,8 +139,10 @@ struct OtherTimersView: View {
                 HStack(spacing: Spacing.small) {
                     ForEach(sorted) { entry in
                         button(for: entry, at: context.date)
+                            .transition(.timerBar(reduceMotion: reduceMotion))
                     }
                 }
+                .animation(reduceMotion ? nil : Motion.standard, value: sorted.map(\.id))
             }
             .scrollIndicators(.hidden)
         }
@@ -121,15 +152,20 @@ struct OtherTimersView: View {
         let remaining = entry.timer.remainingSeconds(at: date)
         let isFinished = entry.timer.isFinished(at: date)
         let isPaused = entry.timer.end == nil
+        let symbol = isFinished ? "bell.fill" : (isPaused ? "pause.fill" : "timer")
         let step = "Schritt \(entry.stepIndex + 1)"
         let status = isFinished ? "Timer abgelaufen" : (isPaused ? "pausiert, " : "") + "noch " + DurationText.spoken(seconds: remaining)
         return Button {
             onSelect(entry.stepIndex)
         } label: {
-            Label(
-                isFinished ? "\(step): Timer abgelaufen" : "\(step): \(DurationText.clock(seconds: remaining))",
-                systemImage: isFinished ? "bell.fill" : (isPaused ? "pause.fill" : "timer")
-            )
+            Label {
+                Text(isFinished ? "\(step): Timer abgelaufen" : "\(step): \(DurationText.clock(seconds: remaining))")
+                    .rollingNumber(trigger: remaining, countsDown: true)
+            } icon: {
+                Image(systemName: symbol)
+                    .contentTransition(.symbolEffect(.replace))
+                    .animation(reduceMotion ? nil : Motion.standard, value: symbol)
+            }
             .monospacedDigit()
             .fontWeight(isFinished ? .bold : .regular)
             .frame(minHeight: TapTarget.minimum)
@@ -138,5 +174,12 @@ struct OtherTimersView: View {
         .tint(isFinished ? AppColor.success : AppColor.accent)
         .accessibilityLabel("\(step), \(status)")
         .accessibilityHint("Zeigt den Schritt.")
+    }
+}
+
+extension AnyTransition {
+    /// Timerleiste und ihre Einträge schieben sich von unten herein.
+    static func timerBar(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
     }
 }

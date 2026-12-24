@@ -20,6 +20,11 @@ Maßgeblich ist der Code in `Packages/Core/Sources/Core`. Änderungen nur durch 
 Die Share Extension schreibt ein `PendingImport` über `PendingImportStore` in die App-Group
 `group.com.jonasknaup.rezeptplaner`. Mehrere warten in Reihenfolge, `save` meldet per `Bool`, ob es geklappt hat. Die App liest es beim Aktivwerden und öffnet `ImportView`.
 
+## Küchentimer
+Timer laufen als System-Timer über AlarmKit (`Packages/CookMode`), bei fehlender Erlaubnis ersatzweise als lokale Mitteilung.
+`TimerWidget/` (Besitzer cookmode) zeigt sie auf dem Sperrbildschirm und in der Dynamic Island. Gemeinsamer Typ: `CookTimerMetadata` (Core).
+`TimerWidget/TimerIntents.swift` gehört zu App und Widget. Mit `-demoData` laufen keine echten Alarme, außer mit `-systemTimers YES`.
+
 ## Öffentliche Einstiegs-Views (Signaturen stabil halten)
 - `RecipeLibraryView(onAddRecipe:cookDestination:)` (Planner), `cookDestination` erhält Rezept und gewählte Portionen
 - `WeekPlanView()`, `ShoppingListView()` (Planner)

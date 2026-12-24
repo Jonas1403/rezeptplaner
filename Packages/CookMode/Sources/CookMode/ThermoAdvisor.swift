@@ -10,6 +10,16 @@ struct ThermoSuggestion: Sendable, Equatable {
         case manual
     }
 
+    /// Eine Einstellung, die sich nicht belegen lässt und am Gerät selbst zu wählen ist.
+    struct OpenPoint: Sendable, Equatable {
+        enum Setting: Sendable, Equatable {
+            case temperature, speed, duration, direction
+        }
+
+        let setting: Setting
+        let text: String
+    }
+
     var origin: Origin
     var temperatureCelsius: Int?
     var speed: Int?
@@ -18,8 +28,7 @@ struct ThermoSuggestion: Sendable, Equatable {
     var attachment: String?
     /// Automatikprogramm am Gerät, falls es eines für alle Modelle gibt.
     var program: String?
-    /// Was sich nicht belegen lässt und am Gerät selbst zu wählen ist.
-    var openPoints: [String] = []
+    var openPoints: [OpenPoint] = []
     var notes: [String] = []
     var sources: [ManualSource] = []
 
@@ -38,7 +47,7 @@ struct ThermoSuggestion: Sendable, Equatable {
 
 struct ThermoAdvice: Sendable, Equatable {
     let suitability: StepSuitability
-    /// Nur bei geeigneten Schritten.
+    /// Nur bei Schritten mit genau einem Arbeitsgang.
     let suggestion: ThermoSuggestion?
     /// Warum die Einstellung aus dem Rezept verworfen wurde.
     let recipeProblems: [String]
@@ -46,29 +55,38 @@ struct ThermoAdvice: Sendable, Equatable {
 
 enum ThermoAdvisor {
     private typealias Limits = MonsieurCuisineLimits
+    private typealias OpenPoint = ThermoSuggestion.OpenPoint
+
+    /// connect SKMC 1200 A1, S. 16 (Temperatur auf 0) und S. 14 (10 Sekunden warten).
+    static let hotPureeWarning = Sourced(
+        "Nach dem Kochen zuerst die Temperatur auf 0 stellen. Nach dem Pürieren etwa 10 Sekunden warten, dann den Deckel öffnen.",
+        .connect(16), .connect(14)
+    )
 
     static func advice(for step: RecipeStep) -> ThermoAdvice {
         let suitability = StepSuitability.assess(step.text)
         let problems = step.thermo.map(Limits.violations(in:)) ?? []
-        guard suitability.verdict == .suitable, let operation = suitability.operation else {
+        guard let operation = suitability.operation else {
             return ThermoAdvice(suitability: suitability, suggestion: nil, recipeProblems: problems)
         }
         // Eine reine Zeitangabe ist noch keine Geräteeinstellung.
         if let thermo = step.thermo, problems.isEmpty, thermo.temperatureCelsius != nil || thermo.speed != nil {
-            return ThermoAdvice(suitability: suitability, suggestion: fromRecipe(thermo), recipeProblems: [])
+            return ThermoAdvice(suitability: suitability, suggestion: fromRecipe(thermo, operation: operation), recipeProblems: [])
         }
         let suggestion = fromManual(operation, suitability: suitability, seconds: step.timerSeconds)
         return ThermoAdvice(suitability: suitability, suggestion: suggestion, recipeProblems: problems)
     }
 
-    private static func fromRecipe(_ thermo: ThermoStep) -> ThermoSuggestion {
+    private static func fromRecipe(_ thermo: ThermoStep, operation: MachineOperation) -> ThermoSuggestion {
         ThermoSuggestion(
             origin: .recipe,
             temperatureCelsius: thermo.temperatureCelsius,
             speed: thermo.speed.map { Int($0) },
             seconds: thermo.seconds,
             reverse: thermo.reverse,
-            attachment: thermo.attachment
+            attachment: thermo.attachment,
+            notes: operation == .puree ? [hotPureeWarning.value] : [],
+            sources: operation == .puree ? hotPureeWarning.sources : []
         )
     }
 
@@ -96,7 +114,7 @@ enum ThermoAdvisor {
 
         case .cook, .gentleHeat:
             applyTemperature(from: suitability.clause, fallback: nil, to: &result)
-            result.openPoints.append("Stufe: nicht belegt, mit Temperatur höchstens Stufe \(Limits.maxSpeedWithHeat.value).")
+            result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: nicht belegt, mit Temperatur höchstens Stufe \(Limits.maxSpeedWithHeat.value)."))
             result.sources += Limits.maxSpeedWithHeat.sources
             addReverseHint(to: &result)
             applyFillLimit(to: &result)
@@ -128,9 +146,8 @@ enum ThermoAdvisor {
             result.speed = Limits.pureeSpeed.value
             result.reverse = false
             maxSeconds = Limits.maxSeconds(forSpeed: Double(Limits.pureeSpeed.value))
-            // connect SKMC 1200 A1, S. 16 (Temperatur auf 0) und S. 14 (10 Sekunden warten).
-            result.notes.append("Nach dem Kochen zuerst die Temperatur auf 0 stellen. Nach dem Pürieren etwa 10 Sekunden warten, dann den Deckel öffnen.")
-            result.sources += Limits.pureeSpeed.sources + Limits.maxSecondsFast.sources + [.connect(14)]
+            result.notes.append(hotPureeWarning.value)
+            result.sources += Limits.pureeSpeed.sources + Limits.maxSecondsFast.sources + hotPureeWarning.sources
 
         case .chop:
             let settings = suitability.isFirstClause
@@ -142,7 +159,7 @@ enum ThermoAdvisor {
                 result.sources += Limits.chopping.sources
                 maxSeconds = Limits.maxSeconds(forSpeed: Double(settings[0].speed))
             } else {
-                result.openPoints.append("Stufe: für diese Zutaten nicht eindeutig belegt.")
+                result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: für diese Zutaten nicht eindeutig belegt."))
             }
 
         case .whip:
@@ -151,14 +168,14 @@ enum ThermoAdvisor {
                 result.speed = Limits.creamSpeed.value
                 result.sources += Limits.creamSpeed.sources
             } else {
-                result.openPoints.append("Stufe: nicht belegt, mit Rühraufsatz höchstens Stufe \(Limits.maxSpeedWhisk.value).")
+                result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: nicht belegt, mit Rühraufsatz höchstens Stufe \(Limits.maxSpeedWhisk.value)."))
             }
-            result.openPoints.append("Drehrichtung: in der Anleitung nicht genannt.")
+            result.openPoints.append(OpenPoint(setting: .direction, text: "Drehrichtung: in der Anleitung nicht genannt."))
             result.notes.append("Mindestens \(Limits.creamMinGrams.value) g Sahne oder \(Limits.eggWhiteMinCount.value) Eiweiß. Turbo nicht verwenden.")
             result.sources += Limits.maxSpeedWhisk.sources + Limits.creamMinGrams.sources
 
         case .stir:
-            result.openPoints.append("Stufe: nicht belegt, im Linkslauf höchstens Stufe \(Limits.maxSpeedReverse.value).")
+            result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: nicht belegt, im Linkslauf höchstens Stufe \(Limits.maxSpeedReverse.value)."))
             addReverseHint(to: &result)
         }
 
@@ -188,25 +205,25 @@ enum ThermoAdvisor {
                 result.temperatureCelsius = stated[0]
                 result.sources += Limits.temperatures.sources
             } else {
-                result.openPoints.append("Temperatur: \(Limits.temperatureProblem(stated[0]))")
+                result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: \(Limits.temperatureProblem(stated[0]))"))
             }
         } else if stated.isEmpty, let fallback {
             result.temperatureCelsius = fallback.value
             result.sources += fallback.sources
         } else {
-            result.openPoints.append("Temperatur: nicht eindeutig belegt, bitte selbst wählen.")
+            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: nicht eindeutig belegt, bitte selbst wählen."))
         }
     }
 
     private static func applyDuration(_ seconds: Int?, limit: Int, to result: inout ThermoSuggestion) {
         guard let seconds, seconds > 0 else {
-            result.openPoints.append("Dauer: steht nicht im Rezept.")
+            result.openPoints.append(OpenPoint(setting: .duration, text: "Dauer: steht nicht im Rezept."))
             return
         }
         if seconds <= limit {
             result.seconds = seconds
         } else {
-            result.openPoints.append(Limits.durationProblem(limit: limit))
+            result.openPoints.append(OpenPoint(setting: .duration, text: Limits.durationProblem(limit: limit)))
         }
     }
 

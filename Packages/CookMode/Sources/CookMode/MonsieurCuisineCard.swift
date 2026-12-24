@@ -12,35 +12,39 @@ struct MonsieurCuisineCard: View {
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private let advice: ThermoAdvice
+    private let advice: MonsieurCuisineAdvice
     /// Standardmäßig eingeklappt. `-expandMonsieurCuisine YES` klappt die Karte für CI-Screenshots auf.
     @State private var isExpanded = UserDefaults.standard.bool(forKey: "expandMonsieurCuisine")
 
-    init(step: RecipeStep) {
-        advice = ThermoAdvisor.advice(for: step)
+    init(advice: MonsieurCuisineAdvice) {
+        self.advice = advice
     }
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: Spacing.large) {
-                Text(advice.suitability.reason)
                 if !advice.recipeProblems.isEmpty {
                     textList("Einstellung im Rezept passt nicht", advice.recipeProblems)
+                }
+                ForEach(advice.paragraphs, id: \.self) { paragraph in
+                    Text(paragraph)
                 }
                 if let suggestion = advice.suggestion {
                     settings(suggestion)
                     if !suggestion.openPoints.isEmpty {
-                        textList("Nicht belegt, bitte selbst wählen", suggestion.openPoints)
-                    }
-                    if !suggestion.notes.isEmpty {
-                        textList("Hinweise", suggestion.notes)
+                        textList("Nicht belegt, bitte selbst wählen", suggestion.openPoints.map(\.text))
                     }
                 }
-                Text("Die App steuert das Gerät nicht, stelle alles von Hand ein. Die Modelle unterscheiden sich. Hier gilt die vorsichtigste Grenze der verglichenen Anleitungen, maßgeblich ist die Anleitung deines Geräts.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if let sources = advice.suggestion?.sources, !sources.isEmpty {
-                    sourceLinks(sources)
+                if !advice.notes.isEmpty {
+                    textList("Hinweise", advice.notes)
+                }
+                if advice.showsDisclaimer {
+                    Text("Die App steuert das Gerät nicht, stelle alles von Hand ein. Die Modelle unterscheiden sich. Hier gilt die vorsichtigste Grenze der verglichenen Anleitungen, maßgeblich ist die Anleitung deines Geräts.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if !advice.sources.isEmpty {
+                    sourceLinks(advice.sources)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -49,7 +53,7 @@ struct MonsieurCuisineCard: View {
             VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 Text("Monsieur Cuisine")
                     .font(.subheadline.weight(.semibold))
-                Label(verdictText, systemImage: verdictSymbol)
+                Label(advice.headline, systemImage: advice.symbol)
                     .font(.subheadline)
                     // `.secondary` wäre im Label der DisclosureGroup eine blasse Akzentfarbe.
                     .foregroundStyle(Color.primary)
@@ -57,7 +61,9 @@ struct MonsieurCuisineCard: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
             .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Monsieur Cuisine, \(advice.spokenHeadline)")
         }
         .padding(Spacing.large)
         .background(AppColor.surface, in: .rect(cornerRadius: Radius.card))
@@ -65,7 +71,9 @@ struct MonsieurCuisineCard: View {
 
     private func settings(_ suggestion: ThermoSuggestion) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            heading(suggestion.origin == .recipe ? "Einstellung aus dem Rezept" : "Vorschlag nach Herstellerangaben")
+            if !rows(for: suggestion).isEmpty {
+                heading(suggestion.origin == .recipe ? "Einstellung aus dem Rezept" : "Vorschlag nach Herstellerangaben")
+            }
             ForEach(rows(for: suggestion)) { row in
                 rowLayout {
                     Text(row.name)
@@ -138,21 +146,5 @@ struct MonsieurCuisineCard: View {
         Text(text)
             .font(.subheadline.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
-    }
-
-    private var verdictText: String {
-        switch advice.suitability.verdict {
-        case .suitable: "Geeignet"
-        case .unsuitable: "Nicht geeignet"
-        case .unclear: "Nicht eindeutig"
-        }
-    }
-
-    private var verdictSymbol: String {
-        switch advice.suitability.verdict {
-        case .suitable: "checkmark.circle"
-        case .unsuitable: "xmark.circle"
-        case .unclear: "questionmark.circle"
-        }
     }
 }

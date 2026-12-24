@@ -24,6 +24,8 @@ struct RezeptplanerApp: App {
         if demo { DemoData.insert(into: container.mainContext) }
         if arguments.contains("-demoImage") { ScreenshotData.addImage(in: container.mainContext) }
         if arguments.contains("-demoManualItems") { ScreenshotData.addManualItems(in: container.mainContext) }
+        // Sonst wechseln die IDs beim ersten automatischen Speichern, während schon Views darauf verweisen.
+        if demo { try? container.mainContext.save() }
     }
 
     var body: some Scene {

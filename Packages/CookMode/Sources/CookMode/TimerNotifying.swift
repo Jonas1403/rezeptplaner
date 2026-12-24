@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Lokale Mitteilungen für abgelaufene Timer. Eine erneute Planung mit derselben ID ersetzt die alte.
+/// Lokale Mitteilungen für abgelaufene Timer, falls kein System-Timer möglich ist. Die ID gehört zu genau einem Lauf.
 @MainActor
 protocol TimerNotifying {
     func requestAuthorization() async -> Bool
@@ -42,4 +42,11 @@ struct SystemTimerNotifier: TimerNotifying {
     private func identifier(_ id: UUID) -> String {
         "cook-timer-\(id.uuidString)"
     }
+}
+
+/// Für Demo- und Screenshot-Betrieb: fragt nichts und plant nichts.
+struct InertNotifier: TimerNotifying {
+    func requestAuthorization() async -> Bool { true }
+    func schedule(id: UUID, title: String, after seconds: TimeInterval) async {}
+    func cancel(id: UUID) {}
 }

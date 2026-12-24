@@ -10,10 +10,15 @@ public struct CookModeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("showsMonsieurCuisine") private var showsMonsieurCuisine = true
-    @AccessibilityFocusState private var isStepFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Index des Schritts. Beim Wechsel sind kurz zwei Seiten da, ein `Bool` könnte sie nicht unterscheiden.
+    @AccessibilityFocusState private var focusedStep: Int?
     @State private var progress: CookProgress
+    @State private var direction = MotionDirection.forward
     @State private var showsIngredients = false
     @State private var finishedTimerCount = 0
+    /// Läufe, deren Ablauf noch zu melden ist. Überdauert den Neustart von `announceFinishedTimers`.
+    @State private var awaitedRuns: Set<UUID> = []
 
     private let recipe: Recipe
     private let servings: Int
@@ -50,8 +55,8 @@ public struct CookModeView: View {
             .sensoryFeedback(.success, trigger: finishedTimerCount)
             .task(id: runningEnds) { await announceFinishedTimers() }
             .onChange(of: scenePhase) { _, phase in
-                // Zurück aus den Einstellungen: Mitteilungen könnten jetzt erlaubt sein.
-                if phase == .active { Task { await store.retryNotifications() } }
+                // Zurück aus den Einstellungen oder vom Sperrbildschirm: Erlaubnis und Stand können sich geändert haben.
+                if phase == .active { Task { await store.refresh() } }
             }
             #if DEBUG
             .onAppear(perform: applyScreenshotArguments)
@@ -66,44 +71,62 @@ public struct CookModeView: View {
                 systemImage: "list.number",
                 message: "Dieses Rezept hat noch keine Zubereitungsschritte. Ergänze sie beim Bearbeiten des Rezepts."
             )
-        } else if progress.isFinished {
-            EmptyState(
-                "Guten Appetit!",
-                systemImage: "fork.knife",
-                message: "Du hast alle Schritte geschafft.",
-                actionTitle: "Kochmodus beenden"
-            ) { dismiss() }
-                .safeAreaBar(edge: .bottom) { bottomBar }
-        } else if recipe.steps.indices.contains(progress.index) {
-            stepPage(recipe.steps[progress.index])
-                .safeAreaBar(edge: .bottom) { bottomBar }
+        } else {
+            ZStack {
+                if progress.isFinished {
+                    EmptyState(
+                        "Guten Appetit!",
+                        systemImage: "fork.knife",
+                        message: "Du hast alle Schritte geschafft.",
+                        actionTitle: "Kochmodus beenden",
+                        bouncesOnAppear: true
+                    ) { dismiss() }
+                        .directionalTransition(direction)
+                } else if recipe.steps.indices.contains(progress.index) {
+                    stepPage(recipe.steps[progress.index], index: progress.index)
+                        // Neuer Schritt: wieder oben beginnen und die Karte einklappen.
+                        .id(progress.index)
+                        .directionalTransition(direction)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppColor.background)
+            .safeAreaBar(edge: .top) { progressBar }
+            .safeAreaBar(edge: .bottom) { bottomBar }
         }
     }
 
-    private func stepPage(_ step: RecipeStep) -> some View {
+    /// Steht außerhalb der Seite, sonst könnte der Balken beim Schrittwechsel nicht wachsen.
+    @ViewBuilder private var progressBar: some View {
+        if !progress.isFinished {
+            ProgressView(value: Double(progress.index + 1), total: Double(progress.stepCount))
+                .animation(reduceMotion ? nil : Motion.standard, value: progress.index)
+                .padding(.horizontal, Spacing.large)
+                .padding(.vertical, Spacing.small)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func stepPage(_ step: RecipeStep, index: Int) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xLarge) {
-                ProgressView(value: Double(progress.index + 1), total: Double(progress.stepCount))
-                    .accessibilityHidden(true)
-                StepView(number: progress.index + 1, total: progress.stepCount, text: step.text, prominence: .cooking)
-                    .accessibilityFocused($isStepFocused)
+                StepView(number: index + 1, total: progress.stepCount, text: step.text, prominence: .cooking)
+                    .accessibilityFocused($focusedStep, equals: index)
                 if let seconds = timerSeconds(for: step) {
                     StepTimerView(
                         id: step.id,
-                        title: "\(recipe.title), Schritt \(progress.index + 1)",
+                        recipeTitle: recipe.title,
+                        stepNumber: index + 1,
                         seconds: seconds,
                         store: store
                     )
                 }
-                if showsMonsieurCuisine {
-                    MonsieurCuisineCard(step: step)
+                if showsMonsieurCuisine, let advice = MonsieurCuisineAdvice(step: step) {
+                    MonsieurCuisineCard(advice: advice)
                 }
             }
             .padding(Spacing.large)
         }
-        // Neuer Schritt: wieder oben beginnen und die Karte einklappen.
-        .id(progress.index)
-        .background(AppColor.background)
     }
 
     private var bottomBar: some View {
@@ -112,6 +135,7 @@ public struct CookModeView: View {
                 OtherTimersView(entries: otherTimers) { index in
                     move { $0.go(to: index) }
                 }
+                .transition(.timerBar(reduceMotion: reduceMotion))
             }
             HStack(spacing: Spacing.medium) {
                 if progress.canGoBack {
@@ -144,6 +168,7 @@ public struct CookModeView: View {
                 }
             }
         }
+        .animation(Motion.standard, value: otherTimers.map(\.id))
         .padding(.horizontal, Spacing.large)
         .padding(.vertical, Spacing.small)
         // Der rote Button scheint sonst durch das halbhohe Sheet. Nur unsichtbar, damit der Schritt nicht springt.
@@ -151,9 +176,13 @@ public struct CookModeView: View {
     }
 
     private func move(_ change: (inout CookProgress) -> Void) {
-        change(&progress)
+        var next = progress
+        change(&next)
+        // Vor der Animation, damit die neue Seite schon aus der richtigen Richtung kommt.
+        direction = next.index < progress.index || progress.isFinished ? .backward : .forward
+        withAnimation(Motion.standard) { progress = next }
         // Erst nach dem Aufbau des neuen Schritts, sonst findet VoiceOver das Ziel nicht.
-        Task { isStepFocused = true }
+        Task { focusedStep = progress.isFinished ? nil : progress.index }
     }
 
     // MARK: Timer
@@ -194,30 +223,36 @@ public struct CookModeView: View {
     }
 
     private var runningEnds: [UUID: Date] {
-        let ids = stepIDs
-        return store.timers.reduce(into: [:]) { ends, timer in
-            if ids.contains(timer.id), let end = timer.end { ends[timer.id] = end }
-        }
+        recipeTimers.reduce(into: [:]) { $0[$1.runID] = $1.end }
     }
 
-    /// Wartet auf die laufenden Timer dieses Rezepts und meldet jeden Ablauf einmal per Haptik und VoiceOver.
+    private var recipeTimers: [CookTimer] {
+        let ids = stepIDs
+        return store.timers.filter { ids.contains($0.id) }
+    }
+
+    /// Wartet auf die laufenden Timer dieses Rezepts und meldet jeden Ablauf einmal per VoiceOver.
+    /// Haptik gibt es nur ohne System-Timer, der bringt seine eigene mit.
     private func announceFinishedTimers() async {
-        var pending = runningEnds.filter { $0.value > .now }
-        while let next = pending.values.min() {
+        while true {
+            let now = Date.now
+            let timers = recipeTimers
+            let finished = timers.filter { $0.isFinished(at: now) && awaitedRuns.contains($0.runID) }
+            awaitedRuns = Set(timers.filter { $0.isRunning(at: now) }.map(\.runID))
+            if !finished.isEmpty {
+                if finished.contains(where: { $0.delivery != .alarm }) { finishedTimerCount += 1 }
+                let steps = recipe.steps.indices
+                    .filter { index in finished.contains { $0.id == recipe.steps[index].id } }
+                    .map { "Schritt \($0 + 1)" }
+                    .joined(separator: " und ")
+                AccessibilityNotification.Announcement("Timer abgelaufen: \(steps)").post()
+            }
+            guard let next = timers.compactMap(\.end).filter({ $0 > now }).min() else { return }
             do {
-                try await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow) + 0.1))
+                try await Task.sleep(for: .seconds(next.timeIntervalSince(now) + 0.1))
             } catch {
                 return
             }
-            let finished = pending.filter { $0.value <= .now }
-            guard !finished.isEmpty else { continue }
-            pending = pending.filter { $0.value > .now }
-            finishedTimerCount += 1
-            let steps = recipe.steps.indices
-                .filter { finished[recipe.steps[$0].id] != nil }
-                .map { "Schritt \($0 + 1)" }
-                .joined(separator: " und ")
-            AccessibilityNotification.Announcement("Timer abgelaufen: \(steps)").post()
         }
     }
 }

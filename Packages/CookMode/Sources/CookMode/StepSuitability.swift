@@ -52,68 +52,82 @@ enum MachineOperation: Sendable, Equatable, CaseIterable {
     }
 }
 
+/// Was ein Schritt für das Gerät bedeutet. Regeln: `docs/motion.md`, Abschnitt 4.
 struct StepSuitability: Sendable, Equatable {
     enum Verdict: Sendable, Equatable {
-        case suitable, unsuitable, unclear
+        /// Etwas im Schritt darf oder kann das Gerät nicht.
+        case blocked(Obstacle)
+        /// „nicht“ oder „ohne“ beim Arbeitsgang, der Bezug ist nicht sicher erkennbar.
+        case negated
+        /// Mehrere Arbeitsgänge mit verschiedenen Einstellungen, in Textreihenfolge.
+        case separate([MachineOperation])
+        /// Ein Arbeitsgang, der Rest geht ohne das Gerät.
+        case partly(MachineOperation)
+        /// Genau ein Arbeitsgang. Nur dafür gibt es einen Vorschlag.
+        case single(MachineOperation)
+        /// Kein Fall für das Gerät.
+        case irrelevant
     }
 
     let verdict: Verdict
-    /// Begründung für die Anzeige.
-    let reason: String
-    /// Nur bei `suitable` gesetzt.
-    var operation: MachineOperation?
-    /// Teilsatz, in dem der Arbeitsgang steht.
+    /// Alles, was das Gerät im Schritt nicht übernimmt, das Wichtigste zuerst.
+    var obstacles: [Obstacle] = []
+    /// Bei `blocked`: Arbeitsgänge, die trotzdem im Gerät gehen.
+    var possible: [MachineOperation] = []
+    /// Neben dem Pürieren wird auch gegart, der Inhalt ist also womöglich heiß.
+    var pureesHotFood = false
+    /// Teilsatz, in dem der einzige Arbeitsgang steht.
     var clause = ""
     /// Der Arbeitsgang steht im ersten Teilsatz, davor wurde also nichts anderes genannt.
     var isFirstClause = false
 
-    /// Beurteilt einen Schritt nach Stichwörtern. Im Zweifel `unclear`, denn nur `suitable` führt zu einem Vorschlag.
+    var operation: MachineOperation? {
+        if case .single(let operation) = verdict { operation } else { nil }
+    }
+
+    /// Beurteilt einen Schritt nach Stichwörtern.
     static func assess(_ text: String) -> StepSuitability {
         var found: [(operation: MachineOperation, clause: String, index: Int)] = []
-        var obstacles: [Obstacle] = []
-        var hasHandwork = false
-        var hasCutting = false
+        var mentioned: Set<MachineOperation> = []
+        var obstacles: Set<Obstacle> = []
         var forbidsStirring = false
         var isNegated = false
 
-        for (index, original) in clauses(of: text).enumerated() {
-            var clause = original
-            if clause.matches(negatedStirring) { forbidsStirring = true }
-            let stripped = clause.replacing(pattern: negatedOperation, with: " ")
-            if stripped != clause {
+        let originals = clauses(of: text)
+        let stripped = originals.map { $0.replacing(pattern: negatedPlace, with: " ").replacing(pattern: negatedOperation, with: " ") }
+        let hasOtherPlace = stripped.contains { clause in Obstacle.otherPlaces.contains { $0.applies(to: clause) } }
+
+        for (index, clause) in stripped.enumerated() {
+            if originals[index].matches(negatedStirring) { forbidsStirring = true }
+            let operations = clause.matches(handTools) ? [] : MachineOperation.allCases
+                .compactMap { operation in
+                    clause.range(of: operation.pattern, options: [.regularExpression, .caseInsensitive]).map { (operation, $0.lowerBound) }
+                }
+                .sorted { $0.1 < $1.1 }
+                .map(\.0)
+
+            var blockers = Set(Obstacle.allCases.filter { $0.applies(to: clause) })
+            if operations.contains(.chop), clause.matches(word("knochen|muskatnuss|muskatnüsse")) { blockers.insert(.tooHard) }
+            if clause.matches(cutting) { obstacles.insert(.cutting) }
+            // „goldbraun“ und „200 °C“ gehören meist zum Ofen, auch wenn sie erst im nächsten Teilsatz stehen.
+            if !blockers.isDisjoint(with: Obstacle.otherPlaces) {
+                blockers.subtract([.pan, .tooHot])
+            } else if hasOtherPlace {
+                if !Obstacle.pan.applies(to: clause.replacing(pattern: browning, with: " ")) { blockers.remove(.pan) }
+                if operations.isEmpty { blockers.remove(.tooHot) }
+            }
+
+            guard blockers.isEmpty else {
+                obstacles.formUnion(blockers)
+                continue
+            }
+            mentioned.formUnion(operations)
+            // „nicht zu weich kochen“, „ohne Deckel köcheln“
+            if !operations.isEmpty, clause.matches(negation) {
                 isNegated = true
-                clause = stripped
+            } else {
+                found += operations.map { (operation: $0, clause: clause, index: index) }
             }
-
-            let byHand = clause.matches(handTools)
-            if byHand || clause.matches(handwork) { hasHandwork = true }
-            var operations = byHand ? [] : MachineOperation.allCases.filter { clause.matches($0.pattern) }
-            let cuts = clause.matches(cutting)
-            var obstacle = Obstacle.allCases.first { $0.applies(to: clause) }
-            if obstacle == nil, operations.contains(.chop), clause.matches(word("knochen|muskatnuss|muskatnüsse")) {
-                obstacle = .tooHard
-            }
-
-            // „nicht zu weich kochen“, „ohne Deckel köcheln“: Bezug der Verneinung ist nicht sicher erkennbar.
-            if clause.matches(negation), obstacle != nil || cuts || !operations.isEmpty {
-                return StepSuitability(verdict: .unclear, reason: "Der Schritt enthält eine Einschränkung („nicht“ oder „ohne“). Bitte selbst beurteilen.")
-            }
-            if let obstacle {
-                obstacles.append(obstacle)
-                operations = []
-            }
-            if cuts { hasCutting = true }
-            found += operations.map { (operation: $0, clause: clause, index: index) }
-        }
-
-        if let obstacle = obstacles.first {
-            guard found.isEmpty, !hasCutting else {
-                return StepSuitability(verdict: .unclear, reason: "Nur ein Teil des Schritts passt zum Gerät. \(obstacle.reason)")
-            }
-            return StepSuitability(verdict: .unsuitable, reason: obstacle.reason)
-        }
-        if hasCutting {
-            return StepSuitability(verdict: .unclear, reason: "Das Gerät zerkleinert. Gleichmäßige Stücke oder Scheiben sind für den Messereinsatz nicht belegt.")
         }
 
         // Rühren gehört beim Garen, Kneten und Pürieren dazu. Nach dem Aufkochen bestimmt das Köcheln die Einstellung.
@@ -126,27 +140,40 @@ struct StepSuitability: Sendable, Equatable {
         if found.contains(where: { $0.operation == .steam }) {
             found.removeAll { $0.operation == .gentleHeat }
         }
-
-        guard let match = found.last else {
-            if hasHandwork && !isNegated {
-                return StepSuitability(verdict: .unsuitable, reason: "Handarbeit oder Wartezeit, dafür braucht es das Gerät nicht.")
-            }
-            return StepSuitability(verdict: .unclear, reason: "Kein eindeutiger Arbeitsgang für das Gerät erkannt.")
-        }
-        guard found.allSatisfy({ $0.operation == match.operation }) else {
-            return StepSuitability(verdict: .unclear, reason: "Der Schritt enthält mehrere Arbeitsgänge mit unterschiedlichen Einstellungen.")
-        }
         // Heizen setzt eine Stufe voraus (connect SKMC 1200 A1, S. 16), das Messer dreht also mit.
-        if forbidsStirring, match.operation.isHeating {
-            return StepSuitability(verdict: .unclear, reason: "Der Schritt soll nicht gerührt werden, das Messer dreht beim Garen aber mit.")
+        if forbidsStirring, mentioned.contains(where: \.isHeating) {
+            obstacles.insert(.constantStirring)
+            found.removeAll { $0.operation.isHeating }
         }
-        return StepSuitability(
-            verdict: .suitable,
-            reason: "\(match.operation.title) ist im Monsieur Cuisine möglich.",
-            operation: match.operation,
-            clause: match.clause,
-            isFirstClause: match.index == 0
+
+        var operations: [MachineOperation] = []
+        for match in found where !operations.contains(match.operation) { operations.append(match.operation) }
+
+        let sorted = Obstacle.allCases.filter(obstacles.contains)
+        let isHeated = mentioned.contains(where: \.isHeating) || sorted.contains { $0 != .cutting && $0 != .tooHard }
+        var result = StepSuitability(
+            verdict: verdict(operations: operations, obstacles: sorted, isNegated: isNegated),
+            obstacles: sorted,
+            pureesHotFood: mentioned.contains(.puree) && isHeated
         )
+        switch result.verdict {
+        case .blocked:
+            result.possible = operations
+        case .single:
+            result.clause = found.last?.clause ?? ""
+            result.isFirstClause = found.last?.index == 0
+        case .negated, .separate, .partly, .irrelevant:
+            break
+        }
+        return result
+    }
+
+    private static func verdict(operations: [MachineOperation], obstacles: [Obstacle], isNegated: Bool) -> Verdict {
+        if let first = obstacles.first, first.headline != nil { return .blocked(first) }
+        if isNegated { return .negated }
+        guard let operation = operations.first else { return .irrelevant }
+        if operations.count > 1 { return .separate(operations) }
+        return obstacles.isEmpty ? .single(operation) : .partly(operation)
     }
 
     /// Temperaturangaben in °C. Bei Bereichen wie „80 bis 90 °C“ beide Werte.
@@ -166,24 +193,42 @@ struct StepSuitability: Sendable, Equatable {
     }
 }
 
-/// Gründe, aus denen ein Teilsatz nicht zum Gerät passt.
-private enum Obstacle: CaseIterable {
-    case oven, grill, deepFrying, microwave, pan, tooHot, tooHard
+/// Gründe, aus denen ein Teil des Schritts nicht ins Gerät gehört. Die Reihenfolge ist die Rangfolge.
+enum Obstacle: Sendable, Equatable, CaseIterable {
+    case tooHard, deepFrying, tooHot, constantStirring, pan, oven, grill, microwave, cutting
 
-    var reason: String {
+    /// Hier gart etwas anderes als das Gerät.
+    fileprivate static let otherPlaces: Set<Obstacle> = [.oven, .grill, .microwave, .deepFrying]
+
+    /// Nur, wenn der Hinweis allein schon wichtig ist. Ofen und Schneiden sind es nicht.
+    var headline: String? {
         switch self {
-        case .oven: "Backen und Garen im Ofen kann das Gerät nicht."
-        case .grill: "Grillen kann das Gerät nicht."
-        case .deepFrying: "Frittieren ist für das Gerät nicht vorgesehen."
-        case .microwave: "Der Schritt braucht eine Mikrowelle."
-        case .pan: "Zum Braten in der Pfanne ist das Gerät nicht geeignet, es brät nur leicht an."
-        case .tooHot: "Der Schritt braucht mehr als die höchstens einstellbaren \(MonsieurCuisineLimits.maxTemperature.value) °C."
-        // connect SKMC 1200 A1, S. 4: keine besonders harten Lebensmittel wie Knochen oder Muskatnüsse.
-        case .tooHard: "So harte Lebensmittel darf das Gerät laut Anleitung nicht zerkleinern."
+        case .tooHard: "Nicht im Gerät zerkleinern"
+        case .deepFrying: "Nicht im Gerät frittieren"
+        case .tooHot: "Nicht im Gerät: über \(MonsieurCuisineLimits.maxTemperature.value) °C nötig"
+        case .constantStirring: "Im Topf garen: Das Messer rührt mit"
+        case .pan: "In der Pfanne braten"
+        case .oven, .grill, .microwave, .cutting: nil
         }
     }
 
-    func applies(to clause: String) -> Bool {
+    var reason: String {
+        switch self {
+        // connect SKMC 1200 A1, S. 4: keine besonders harten Lebensmittel wie Knochen oder Muskatnüsse.
+        case .tooHard: "So harte Lebensmittel darf das Gerät laut Anleitung nicht zerkleinern."
+        case .deepFrying: "Frittieren ist für das Gerät nicht vorgesehen."
+        case .tooHot: "Der Schritt braucht mehr als die höchstens einstellbaren \(MonsieurCuisineLimits.maxTemperature.value) °C."
+        case .constantStirring: "Der Schritt soll nicht gerührt werden, das Messer dreht beim Garen aber mit."
+        case .pan: "Zum Braten in der Pfanne ist das Gerät nicht geeignet, es brät nur leicht an."
+        case .oven: "Backen und Garen im Ofen kann das Gerät nicht."
+        case .grill: "Grillen kann das Gerät nicht."
+        case .microwave: "Der Schritt braucht eine Mikrowelle."
+        case .cutting: "Das Gerät zerkleinert. Gleichmäßige Stücke oder Scheiben sind für den Messereinsatz nicht belegt."
+        }
+    }
+
+    /// Aus dem Teilsatz allein erkennbar. `tooHard`, `constantStirring` und `cutting` ermittelt `assess`.
+    fileprivate func applies(to clause: String) -> Bool {
         switch self {
         case .oven:
             clause.matches(word("ofen|ofens|backofen|backofens|backrohr|backen|backe|backt|bäckt|gebacken|überbacken|gratinieren|blech|backblech|vorheizen|umluft|oberhitze|unterhitze|heißluftfritteuse|airfryer"))
@@ -194,13 +239,13 @@ private enum Obstacle: CaseIterable {
         case .microwave:
             clause.matches(word("mikrowelle"))
         case .pan:
-            clause.matches(word("pfanne|bratpfanne|grillpfanne|wok|scharf anbraten|scharf braten|scharf an|knusprig|goldbraun|flambieren"))
+            clause.matches(panWords) || clause.matches(browning)
                 // Groß geschrieben ist „Braten“ meist das Fleischstück.
                 || clause.range(of: "\\bbraten\\b|^Braten Sie\\b", options: .regularExpression) != nil
                 || (clause.matches(word("brate|bratet")) && !clause.matches(MachineOperation.sear.pattern))
         case .tooHot:
             StepSuitability.temperatures(in: clause).contains { $0 > MonsieurCuisineLimits.maxTemperature.value }
-        case .tooHard:
+        case .tooHard, .constantStirring, .cutting:
             false
         }
     }
@@ -208,11 +253,14 @@ private enum Obstacle: CaseIterable {
 
 private let cutting = word("schneiden|schneide|schneidet|würfeln|würfle|hobeln|hoble|reiben|reibe|raspeln|rasple|halbieren|vierteln")
 private let handTools = word("von hand|per hand|mit den händen|mit der gabel|mit einer gabel")
-private let handwork = word("kühlschrank|kalt ?stellen|kühl ?stellen|gefrierfach|einfrieren|abkühlen|auskühlen|ruhen|gehen lassen|marinieren|ziehen lassen|servieren|anrichten|garnieren|bestreuen|ausrollen|formen|schälen|abgießen|abtropfen|waschen|unterheben|unterziehen|zerstampfen|stampfen")
+private let panWords = word("pfanne|bratpfanne|grillpfanne|wok|scharf anbraten|scharf braten|scharf an|flambieren")
+private let browning = word("knusprig|goldbraun")
 private let negation = word("nicht|ohne|keine?|keine[mnrs]|nie|niemals|statt|anstatt|weder")
 private let negatedStirring = word("(?:nicht|nie|niemals|ohne)\\s+(?:mehr\\s+|zu\\s+)?(?:rühren|umrühren|umzurühren)")
 /// Verneinung unmittelbar vor dem Verb, z. B. „nicht kochen“ oder „ohne zu rühren“.
-private let negatedOperation = word("(?:nicht|nie|niemals|ohne)\\s+(?:mehr\\s+|zu\\s+)?(?:rühren|umrühren|umzurühren|kochen|aufkochen|köcheln|pürieren|mixen|kneten|anbraten|backen)")
+private let negatedOperation = word("(?:nicht|nie|niemals|ohne)\\s+(?:mehr\\s+|zu\\s+)?(?:rühren|umrühren|umzurühren|kochen|aufkochen|köcheln|pürieren|mixen|kneten|anbraten|scharf anbraten|braten|goldbraun|knusprig|frittieren|grillen|backen)")
+/// „Nicht im Ofen, sondern im Topf“
+private let negatedPlace = word("(?:nicht|nie|niemals)\\s+(?:im|in den|in der|in die|auf dem|auf den|unter dem)\\s+(?:ofen|backofen|grill|mikrowelle|pfanne)")
 
 /// Trifft nur ganze Wörter.
 private func word(_ alternatives: String) -> String {

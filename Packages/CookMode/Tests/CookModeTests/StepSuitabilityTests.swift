@@ -22,59 +22,61 @@ private let suitableSteps: [(String, MachineOperation)] = [
 @Test(arguments: suitableSteps)
 func recognizesSuitableSteps(text: String, operation: MachineOperation) {
     let result = StepSuitability.assess(text)
-    #expect(result.verdict == .suitable, "\(text): \(result.reason)")
+    #expect(result.verdict == .single(operation), "\(text)")
     #expect(result.operation == operation)
 }
 
-@Test(arguments: [
-    "Ofen auf 200 °C Ober-/Unterhitze vorheizen.",
-    "Auf einem Blech 35 Minuten backen.",
-    "Zwiebeln in der Pfanne dünsten.",
-    "Das Steak scharf anbraten.",
-    "Fleisch von beiden Seiten braten.",
-    "Gemüse 10 Minuten grillen.",
-    "Teigbällchen frittieren.",
-    "Zucker auf 180 °C erhitzen.",
-    "Muskatnuss mahlen.",
-    "Teig im Kühlschrank ruhen lassen.",
-    "Teig mit den Händen kneten.",
-    "Spinat unterheben und zusammenfallen lassen.",
-])
-func rejectsUnsuitableSteps(text: String) {
-    let result = StepSuitability.assess(text)
-    #expect(result.verdict == .unsuitable, "\(text): \(result.reason)")
-    #expect(result.operation == nil)
-}
-
-@Test(arguments: [
-    // Gemischte Schritte
-    "Teig kneten und im Ofen backen.",
-    "Zwiebel fein hacken und im Öl 5 Minuten glasig dünsten.",
-    "Kartoffeln kochen, dann pürieren.",
-    "Gemüse in Stücke schneiden und mit dem Öl mischen.",
+private let otherSteps: [(String, StepSuitability.Verdict)] = [
+    // Gehört nicht ins Gerät
+    ("Zwiebeln in der Pfanne dünsten.", .blocked(.pan)),
+    ("Das Steak scharf anbraten.", .blocked(.pan)),
+    ("Fleisch von beiden Seiten braten.", .blocked(.pan)),
+    ("Nüsse in der Pfanne ohne Fett rösten.", .blocked(.pan)),
+    ("Teigbällchen frittieren.", .blocked(.deepFrying)),
+    ("Zucker auf 180 °C erhitzen.", .blocked(.tooHot)),
+    ("Muskatnuss mahlen.", .blocked(.tooHard)),
+    ("Reis 15 Minuten kochen, nicht umrühren.", .blocked(.constantStirring)),
+    // Ohne Gerät
+    ("Ofen auf 200 °C Ober-/Unterhitze vorheizen.", .irrelevant),
+    ("Auf einem Blech 35 Minuten backen.", .irrelevant),
+    ("Im Ofen bei 200 °C backen, bis alles goldbraun ist.", .irrelevant),
+    ("In den Ofen schieben, bei 200 °C fertig backen.", .irrelevant),
+    ("Gemüse 10 Minuten grillen.", .irrelevant),
+    ("Teig im Kühlschrank ruhen lassen.", .irrelevant),
+    ("Teig mit den Händen kneten.", .irrelevant),
+    ("Spinat unterheben und zusammenfallen lassen.", .irrelevant),
+    ("Tomaten grob schneiden.", .irrelevant),
+    ("Mit Salz und Pfeffer abschmecken.", .irrelevant),
+    ("Nicht pürieren.", .irrelevant),
+    ("", .irrelevant),
+    // Gemischt
+    ("Teig kneten und im Ofen backen.", .partly(.knead)),
+    ("Gemüse in Stücke schneiden und mit dem Öl mischen.", .partly(.stir)),
+    ("Zwiebel fein hacken und im Öl 5 Minuten glasig dünsten.", .separate([.chop, .gentleHeat])),
+    ("Kartoffeln kochen, dann pürieren.", .separate([.cook, .puree])),
     // Verneinungen
-    "Nicht im Ofen, sondern im Topf kochen.",
-    "Nudeln nicht zu weich kochen.",
-    "Ohne Deckel 10 Minuten köcheln lassen.",
-    "Reis 15 Minuten kochen, nicht umrühren.",
-    "Nicht pürieren.",
-    // Schneiden und kein erkennbarer Arbeitsgang
-    "Tomaten grob schneiden.",
-    "Mit Salz und Pfeffer abschmecken.",
-    "",
-])
-func staysUnclearWhenInDoubt(text: String) {
-    let result = StepSuitability.assess(text)
-    #expect(result.verdict == .unclear, "\(text): \(result.reason)")
-    #expect(result.operation == nil)
+    ("Nudeln nicht zu weich kochen.", .negated),
+    ("Ohne Deckel 10 Minuten köcheln lassen.", .negated),
+    ("Nicht im Ofen, sondern im Topf kochen.", .single(.cook)),
+    ("Zwiebeln andünsten, nicht braten.", .single(.gentleHeat)),
+    // Adjektive und Nomen sind keine Arbeitsgänge
+    ("Gekochte Kartoffeln und gebackene Zwiebeln zugeben.", .irrelevant),
+    ("Backpulver und Kochsahne bereitstellen.", .irrelevant),
+]
+
+@Test(arguments: otherSteps)
+func sortsStepsByRule(text: String, verdict: StepSuitability.Verdict) {
+    #expect(StepSuitability.assess(text).verdict == verdict, "\(text)")
 }
 
 @Test(arguments: [
-    "Gekochte Kartoffeln und gebackene Zwiebeln zugeben.",
-    "Backpulver und Kochsahne bereitstellen.",
+    ("Muskatnuss mahlen, Nudeln nicht zu weich kochen.", Obstacle.tooHard),
+    ("Zwiebeln in der Pfanne braten, dann frittieren.", .deepFrying),
+    ("Fleisch scharf anbraten, im Ofen garen.", .pan),
+    ("Ofen vorheizen. Zucker auf 180 °C erhitzen.", .tooHot),
 ])
-func adjectivesAndNounsAreNoOperations(text: String) {
-    #expect(StepSuitability.assess(text).verdict == .unclear)
+func mostImportantObstacleWins(text: String, obstacle: Obstacle) {
+    #expect(StepSuitability.assess(text).verdict == .blocked(obstacle), "\(text)")
 }
 
 @Test func decomposedUmlautsAreRecognized() {
@@ -88,7 +90,7 @@ func adjectivesAndNounsAreNoOperations(text: String) {
     #expect(StepSuitability.temperatures(in: "10 Minuten kochen").isEmpty)
 }
 
-@Test func unsuitableAndUnclearStepsGetNoSuggestion() {
+@Test func onlySingleOperationsGetASuggestion() {
     let thermo = ThermoStep(temperatureCelsius: 100, speed: 1, seconds: 60)
     for text in ["Im Ofen 30 Minuten backen.", "Kartoffeln kochen, dann pürieren."] {
         let step = RecipeStep(text: text, timerSeconds: 60, thermo: thermo)

@@ -15,13 +15,23 @@ print(max(phones, key=lambda p: version(p[0]))[1])')
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
 
-xcodebuild test -project Rezeptplaner.xcodeproj -scheme Rezeptplaner \
-  -destination "id=$UDID" -derivedDataPath DerivedData \
-  -IDEBuildingContinueBuildingAfterErrors=YES > out/test.log 2>&1
+xcode() { # aktion
+  xcodebuild "$1" -project Rezeptplaner.xcodeproj -scheme Rezeptplaner \
+    -destination "id=$UDID" -derivedDataPath DerivedData \
+    -parallel-testing-enabled NO -IDEBuildingContinueBuildingAfterErrors=YES >> out/test.log 2>&1
+}
+xcode build-for-testing
+built=$?
+[ $built -eq 0 ] && xcode test-without-building
 result=$?
 grep -E "error:|✘|failed|warning: .*Sendable" out/test.log | sort -u | head -200 > out/errors.txt
-tail -n 300 out/test.log > out/tail.log && mv out/tail.log out/test.log
-[ $result -ne 0 ] && exit $result
+tail -n 400 out/test.log > out/tail.log && mv out/tail.log out/test.log
+[ $built -eq 0 ] || exit $built
 
+# Bilder aus den UI-Tests, auch und gerade bei Fehlschlägen.
+xcrun xcresulttool export attachments --path DerivedData/Logs/Test/*.xcresult --output-path out/uitests || true
+
+# Auch nach fehlgeschlagenen Tests, die Bilder helfen beim Suchen.
 bash ci/screenshots.sh "$UDID" || exit 1
+[ $result -eq 0 ] || exit $result
 echo "success" > out/status.txt
