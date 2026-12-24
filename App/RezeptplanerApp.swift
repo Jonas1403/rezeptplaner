@@ -9,6 +9,7 @@ import UserNotifications
 
 @main
 struct RezeptplanerApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
 
     init() {
@@ -38,6 +39,10 @@ struct RezeptplanerApp: App {
                 }
             }
             .tint(AppColor.accent)
+            // Timer können inzwischen auf dem Sperrbildschirm pausiert, beendet oder abgelaufen sein.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { Task { await CookTimers.refresh() } }
+            }
         }
         .modelContainer(container)
     }

@@ -7,11 +7,10 @@ import SwiftUI
 /// Kochmodus: ein Schritt pro Seite. Der Aufrufer stellt den `NavigationStack`.
 public struct CookModeView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("showsMonsieurCuisine") private var showsMonsieurCuisine = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Index des Schritts. Beim Wechsel sind kurz zwei Seiten da, ein `Bool` könnte sie nicht unterscheiden.
+    /// Index des Schritts, `stepCount` steht für den Abschluss. Beim Wechsel sind kurz zwei Seiten da, ein `Bool` könnte sie nicht unterscheiden.
     @AccessibilityFocusState private var focusedStep: Int?
     @State private var progress: CookProgress
     @State private var direction = MotionDirection.forward
@@ -54,10 +53,6 @@ public struct CookModeView: View {
             .keepScreenOn()
             .sensoryFeedback(.success, trigger: finishedTimerCount)
             .task(id: runningEnds) { await announceFinishedTimers() }
-            .onChange(of: scenePhase) { _, phase in
-                // Zurück aus den Einstellungen oder vom Sperrbildschirm: Erlaubnis und Stand können sich geändert haben.
-                if phase == .active { Task { await store.refresh() } }
-            }
             #if DEBUG
             .onAppear(perform: applyScreenshotArguments)
             #endif
@@ -81,6 +76,7 @@ public struct CookModeView: View {
                         actionTitle: "Kochmodus beenden",
                         bouncesOnAppear: true
                     ) { dismiss() }
+                        .accessibilityFocused($focusedStep, equals: progress.stepCount)
                         .directionalTransition(direction)
                 } else if recipe.steps.indices.contains(progress.index) {
                     stepPage(recipe.steps[progress.index], index: progress.index)
@@ -89,6 +85,8 @@ public struct CookModeView: View {
                         .directionalTransition(direction)
                 }
             }
+            // Bei „Bewegung reduzieren“ blendet nur die Seite über, alles andere springt.
+            .transaction(value: progress.index) { if reduceMotion { $0.animation = Motion.standard } }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AppColor.background)
             .safeAreaBar(edge: .top) { progressBar }
@@ -130,13 +128,17 @@ public struct CookModeView: View {
     }
 
     private var bottomBar: some View {
-        VStack(spacing: Spacing.small) {
-            if !otherTimers.isEmpty {
-                OtherTimersView(entries: otherTimers) { index in
-                    move { $0.go(to: index) }
+        VStack(spacing: 0) {
+            ZStack {
+                if !otherTimers.isEmpty {
+                    OtherTimersView(entries: otherTimers) { index in
+                        move { $0.go(to: index) }
+                    }
+                    .padding(.bottom, Spacing.small)
+                    .transition(.timerBar(reduceMotion: reduceMotion))
                 }
-                .transition(.timerBar(reduceMotion: reduceMotion))
             }
+            .transaction(value: otherTimers.map(\.id)) { if reduceMotion { $0.animation = Motion.standard } }
             HStack(spacing: Spacing.medium) {
                 if progress.canGoBack {
                     Button {
@@ -168,7 +170,7 @@ public struct CookModeView: View {
                 }
             }
         }
-        .animation(Motion.standard, value: otherTimers.map(\.id))
+        .animation(reduceMotion ? nil : Motion.standard, value: otherTimers.map(\.id))
         .padding(.horizontal, Spacing.large)
         .padding(.vertical, Spacing.small)
         // Der rote Button scheint sonst durch das halbhohe Sheet. Nur unsichtbar, damit der Schritt nicht springt.
@@ -180,9 +182,9 @@ public struct CookModeView: View {
         change(&next)
         // Vor der Animation, damit die neue Seite schon aus der richtigen Richtung kommt.
         direction = next.index < progress.index || progress.isFinished ? .backward : .forward
-        withAnimation(Motion.standard) { progress = next }
+        withAnimation(reduceMotion ? nil : Motion.standard) { progress = next }
         // Erst nach dem Aufbau des neuen Schritts, sonst findet VoiceOver das Ziel nicht.
-        Task { focusedStep = progress.isFinished ? nil : progress.index }
+        Task { focusedStep = progress.index }
     }
 
     // MARK: Timer

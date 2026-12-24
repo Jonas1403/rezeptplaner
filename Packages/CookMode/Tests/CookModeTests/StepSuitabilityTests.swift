@@ -36,7 +36,12 @@ private let otherSteps: [(String, StepSuitability.Verdict)] = [
     ("Zucker auf 180 °C erhitzen.", .blocked(.tooHot)),
     ("Muskatnuss mahlen.", .blocked(.tooHard)),
     ("Reis 15 Minuten kochen, nicht umrühren.", .blocked(.constantStirring)),
+    ("Reis kochen, das Umrühren vermeiden.", .blocked(.constantStirring)),
+    ("Hähnchen von allen Seiten kräftig anbraten.", .blocked(.pan)),
+    ("Zwiebeln in die Pfanne geben und 5 Minuten dünsten.", .blocked(.pan)),
+    ("Krapfen in heißem Öl schwimmend backen.", .blocked(.deepFrying)),
     // Ohne Gerät
+    ("In den Ofen schieben und bei 180 °C 30 Minuten garen.", .irrelevant),
     ("Ofen auf 200 °C Ober-/Unterhitze vorheizen.", .irrelevant),
     ("Auf einem Blech 35 Minuten backen.", .irrelevant),
     ("Im Ofen bei 200 °C backen, bis alles goldbraun ist.", .irrelevant),
@@ -58,6 +63,8 @@ private let otherSteps: [(String, StepSuitability.Verdict)] = [
     ("Nudeln nicht zu weich kochen.", .negated),
     ("Ohne Deckel 10 Minuten köcheln lassen.", .negated),
     ("Nicht im Ofen, sondern im Topf kochen.", .single(.cook)),
+    ("Kartoffeln mit Brühe statt Wasser kochen.", .single(.cook)),
+    ("In den Ofen schieben, Soße im Topf köcheln.", .partly(.gentleHeat)),
     ("Zwiebeln andünsten, nicht braten.", .single(.gentleHeat)),
     // Adjektive und Nomen sind keine Arbeitsgänge
     ("Gekochte Kartoffeln und gebackene Zwiebeln zugeben.", .irrelevant),
@@ -88,6 +95,14 @@ func mostImportantObstacleWins(text: String, obstacle: Obstacle) {
     #expect(StepSuitability.temperatures(in: "auf 80 °C erhitzen") == [80])
     #expect(StepSuitability.temperatures(in: "auf 80 bis 90 Grad erhitzen") == [80, 90])
     #expect(StepSuitability.temperatures(in: "10 Minuten kochen").isEmpty)
+}
+
+@Test func readsDurations() {
+    #expect(StepSuitability.durations(in: "10-12 Minuten") == [600])
+    #expect(StepSuitability.durations(in: "1 Stunde und 30 Minuten") == [5400])
+    #expect(StepSuitability.durations(in: "eine halbe Stunde") == [1800])
+    #expect(StepSuitability.durations(in: "fünf Minuten") == [300])
+    #expect(StepSuitability.durations(in: "1/2 Stunde").isEmpty)
 }
 
 @Test func onlySingleOperationsGetASuggestion() {

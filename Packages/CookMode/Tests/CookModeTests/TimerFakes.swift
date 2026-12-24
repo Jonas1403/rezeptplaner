@@ -20,6 +20,10 @@ final class FakeNotifier: TimerNotifying {
     var duringAuthorization: (() -> Void)?
     var duringSchedule: (() -> Void)?
 
+    func authorization() async -> Bool? {
+        authorizationRequests > 0 ? allows : nil
+    }
+
     func requestAuthorization() async -> Bool {
         authorizationRequests += 1
         duringAuthorization?()

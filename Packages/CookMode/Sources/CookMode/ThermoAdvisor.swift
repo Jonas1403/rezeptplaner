@@ -93,6 +93,7 @@ enum ThermoAdvisor {
     private static func fromManual(_ operation: MachineOperation, suitability: StepSuitability, seconds: Int?) -> ThermoSuggestion {
         var result = ThermoSuggestion(origin: .manual)
         var maxSeconds = Limits.maxSeconds.value
+        let stated = StepSuitability.temperatures(in: suitability.clause)
 
         switch operation {
         case .cook where suitability.clause.matches("\\bkocheinsatz\\b"):
@@ -103,7 +104,7 @@ enum ThermoAdvisor {
             result.sources += Limits.basketSpeed.sources
             applyFillLimit(to: &result)
 
-        case .cook where suitability.clause.matches("^(?:koche )?(?:den )?reis\\b"):
+        case .cook where suitability.clause.names(only: "reis", with: riceWords) && [[], [Limits.riceTemperature.value]].contains(stated):
             applyTemperature(from: suitability.clause, fallback: Limits.riceTemperature, to: &result)
             result.speed = Limits.riceSpeed.value
             result.reverse = true
@@ -151,7 +152,7 @@ enum ThermoAdvisor {
 
         case .chop:
             let settings = suitability.isFirstClause
-                ? Limits.chopping.value.filter { suitability.clause.matches("\\b(?:\($0.pattern))\\b") }
+                ? Limits.chopping.value.filter { suitability.clause.names(only: $0.pattern, with: choppingWords) }
                 : []
             if settings.count == 1 {
                 result.speed = settings[0].speed
@@ -159,12 +160,12 @@ enum ThermoAdvisor {
                 result.sources += Limits.chopping.sources
                 maxSeconds = Limits.maxSeconds(forSpeed: Double(settings[0].speed))
             } else {
-                result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: für diese Zutaten nicht eindeutig belegt."))
+                result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: für diese Zutaten nicht belegt."))
             }
 
         case .whip:
             result.attachment = "Rühraufsatz"
-            if suitability.clause.matches("\\b(?:sahne|schlagsahne)\\b") {
+            if suitability.clause.names(only: "sahne|schlagsahne", with: creamWords) {
                 result.speed = Limits.creamSpeed.value
                 result.sources += Limits.creamSpeed.sources
             } else {
@@ -179,7 +180,8 @@ enum ThermoAdvisor {
             addReverseHint(to: &result)
         }
 
-        applyDuration(seconds, limit: maxSeconds, to: &result)
+        respectStatedValues(stated, operation: operation, suitability: suitability, in: &result)
+        applyDuration(seconds, clause: suitability.clause, limit: maxSeconds, to: &result)
         result.sources = result.sources.reduce(into: []) { unique, source in
             if !unique.contains(source) { unique.append(source) }
         }
@@ -199,7 +201,11 @@ enum ThermoAdvisor {
 
     /// Eine eindeutige Temperatur aus dem Rezept geht vor, sonst gilt die Herstellerangabe.
     private static func applyTemperature(from clause: String, fallback: Sourced<Int>?, to result: inout ThermoSuggestion) {
-        let stated = clause.matches("kerntemperatur") ? [] : StepSuitability.temperatures(in: clause)
+        let stated = StepSuitability.temperatures(in: clause)
+        if !stated.isEmpty, clause.matches(coreTemperature) {
+            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: Im Rezept steht nur die Kerntemperatur, sie ist keine Einstellung."))
+            return
+        }
         if stated.count == 1 {
             if Limits.temperatures.value.contains(stated[0]) {
                 result.temperatureCelsius = stated[0]
@@ -211,13 +217,66 @@ enum ThermoAdvisor {
             result.temperatureCelsius = fallback.value
             result.sources += fallback.sources
         } else {
-            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: nicht eindeutig belegt, bitte selbst wählen."))
+            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: nicht belegt."))
         }
     }
 
-    private static func applyDuration(_ seconds: Int?, limit: Int, to result: inout ThermoSuggestion) {
+    /// Temperatur und Stufe aus dem Rezept werden nie still durch belegte Werte ersetzt oder weggelassen.
+    private static func respectStatedValues(
+        _ stated: [Int],
+        operation: MachineOperation,
+        suitability: StepSuitability,
+        in result: inout ThermoSuggestion
+    ) {
+        if !suitability.otherTemperatures.isEmpty {
+            let values = suitability.otherTemperatures.map { "\($0) °C" }.joined(separator: ", ")
+            result.temperatureCelsius = nil
+            result.program = nil
+            result.openPoints.removeAll { $0.setting == .temperature }
+            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: Im Schritt steht \(values), aber nicht direkt bei diesem Arbeitsgang."))
+        }
+        if let speed = suitability.statedSpeed, speed != result.speed.map(String.init) {
+            result.speed = nil
+            result.program = nil
+            result.reverse = nil
+            result.openPoints.removeAll { $0.setting == .speed }
+            result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: Im Rezept steht Stufe \(speed), für diesen Arbeitsgang ist sie nicht belegt."))
+        }
+        guard !stated.isEmpty else { return }
+        switch operation {
+        case .steam, .sear:
+            let fixed = operation == .steam ? Limits.steamTemperature.value : Limits.searTemperature.value
+            guard stated != [fixed] else { return }
+            let values = stated.map { "\($0) °C" }.joined(separator: " bis ")
+            result.temperatureCelsius = nil
+            result.program = nil
+            result.speed = nil
+            result.openPoints.removeAll { $0.setting == .temperature }
+            result.openPoints.append(OpenPoint(setting: .temperature, text: "Temperatur: Im Rezept steht \(values), belegt ist für diesen Arbeitsgang nur \(fixed) °C."))
+            if operation == .sear, suitability.statedSpeed == nil {
+                result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: nicht belegt, mit Temperatur höchstens Stufe \(Limits.maxSpeedWithHeat.value)."))
+            }
+        case .knead, .puree, .whip, .chop, .stir:
+            applyTemperature(from: suitability.clause, fallback: nil, to: &result)
+            result.program = nil
+            result.speed = nil
+            result.reverse = nil
+            result.openPoints.removeAll { $0.setting == .speed }
+            result.openPoints.append(OpenPoint(setting: .speed, text: "Stufe: für diesen Arbeitsgang mit Temperatur nicht belegt, höchstens Stufe \(Limits.maxSpeedWithHeat.value)."))
+            result.sources += Limits.maxSpeedWithHeat.sources
+        case .cook, .gentleHeat:
+            break
+        }
+    }
+
+    /// Der Timer des Schritts kann zu einem anderen Vorgang gehören, etwa zum Abkühlen.
+    private static func applyDuration(_ seconds: Int?, clause: String, limit: Int, to result: inout ThermoSuggestion) {
         guard let seconds, seconds > 0 else {
             result.openPoints.append(OpenPoint(setting: .duration, text: "Dauer: steht nicht im Rezept."))
+            return
+        }
+        guard StepSuitability.durations(in: clause).contains(seconds) else {
+            result.openPoints.append(OpenPoint(setting: .duration, text: "Dauer: steht im Schritt nicht direkt bei diesem Arbeitsgang."))
             return
         }
         if seconds <= limit {
@@ -229,5 +288,20 @@ enum ThermoAdvisor {
 
     private static func liters(_ value: Double) -> String {
         value.formatted(.number.locale(Locale(identifier: "de_DE"))) + " Liter"
+    }
+}
+
+/// Wörter, die an der Zutat nichts ändern. Alles andere im Teilsatz gilt als weitere, nicht belegte Zutat.
+private let neutralWords = "den|die|das|dem|der|ein|eine|einen|im|in|mit|ca|etwa|circa|g|kg|ml|l|gramm|liter|minuten?|min|stunden?|std|sekunden?|sek|bis|bei|c|kurz|lang|lassen|geschälten?|halbierten?|gewaschenen?"
+private let riceWords = neutralWords + "|kochen|koche|kocht|garkochen|weichkochen|topf|wasser|salzwasser|gesalzenem|salz|weich|gar"
+private let choppingWords = neutralWords + "|zerkleinern|zerkleinere|zerkleinert|hacken|hacke|hackt|zerhacken|fein|grob|sehr|klein|stücke|stückchen"
+private let creamWords = neutralWords + "|kalte|gekühlte|steif|halbsteif|schlagen|schlage|aufschlagen|rühraufsatz"
+
+extension String {
+    /// Der Teilsatz nennt genau diese Zutat und sonst nur Wörter aus `neutral`.
+    fileprivate func names(only ingredient: String, with neutral: String) -> Bool {
+        let words = lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
+        return words.contains { $0.matches("^(?:\(ingredient))$") }
+            && words.allSatisfy { $0.matches("^(?:\(ingredient)|\(neutral))$") }
     }
 }

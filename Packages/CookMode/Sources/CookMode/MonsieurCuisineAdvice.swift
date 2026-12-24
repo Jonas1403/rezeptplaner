@@ -85,7 +85,7 @@ struct MonsieurCuisineAdvice: Sendable, Equatable {
         case .irrelevant:
             return nil
         }
-        if suitability.pureesHotFood {
+        if suitability.blendsHotFood {
             notes = [ThermoAdvisor.hotPureeWarning.value]
             sources = ThermoAdvisor.hotPureeWarning.sources
         }

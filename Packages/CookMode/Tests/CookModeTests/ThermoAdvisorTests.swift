@@ -9,13 +9,13 @@ private func suggestion(_ text: String, seconds: Int? = nil, thermo: ThermoStep?
 // MARK: Vorschläge
 
 /// Für allgemeines Kochen und Köcheln gibt es keine Herstellerangabe, also auch keine Zahl.
-@Test(arguments: ["Alles mit der Brühe 15 Minuten weich kochen.", "Suppe mit Reis kochen.", "12 Minuten sanft köcheln lassen."])
+@Test(arguments: ["Alles mit der Brühe 15 Minuten weich kochen.", "Suppe mit Reis 15 Minuten kochen.", "15 Minuten sanft köcheln lassen."])
 func generalCookingStaysOpen(text: String) throws {
-    let result = try suggestion(text, seconds: 720)
+    let result = try suggestion(text, seconds: 900)
     #expect(result.temperatureCelsius == nil)
     #expect(result.speed == nil)
     #expect(result.reverse == nil)
-    #expect(result.seconds == 720)
+    #expect(result.seconds == 900)
     #expect(result.openPoints.count == 2)
     #expect(result.notes.contains { $0.contains("dem schonenden Rühren von Lebensmitteln, die nicht zerkleinert werden sollen") })
     #expect(result.thermoStep == nil)
@@ -53,10 +53,10 @@ func generalCookingStaysOpen(text: String) throws {
 }
 
 @Test func durationAboveLimitIsNotSuggested() throws {
-    #expect(try suggestion("Teig kneten.", seconds: 120).seconds == 120)
-    #expect(try suggestion("Teig kneten.", seconds: 600).seconds == nil)
-    #expect(try suggestion("Brühe kochen.", seconds: 5400).seconds == 5400)
-    #expect(try suggestion("Brühe kochen.", seconds: 5401).seconds == nil)
+    #expect(try suggestion("Teig 2 Minuten kneten.", seconds: 120).seconds == 120)
+    #expect(try suggestion("Teig 10 Minuten kneten.", seconds: 600).seconds == nil)
+    #expect(try suggestion("Brühe 90 Minuten kochen.", seconds: 5400).seconds == 5400)
+    #expect(try suggestion("Brühe 91 Minuten kochen.", seconds: 5460).seconds == nil)
 }
 
 @Test func choppingSpeedNeedsExactlyOneKnownIngredient() throws {
@@ -94,7 +94,7 @@ func generalCookingStaysOpen(text: String) throws {
 }
 
 /// Kein Vorschlag darf die eigenen Grenzen verletzen.
-@Test(arguments: ["Reis kochen.", "Suppe pürieren."])
+@Test(arguments: ["Reis 30 Sekunden kochen.", "Suppe 30 Sekunden pürieren."])
 func completeSuggestionsStayWithinLimits(text: String) throws {
     let step = try #require(try suggestion(text, seconds: 30).thermoStep)
     #expect(MonsieurCuisineLimits.violations(in: step).isEmpty)

@@ -30,7 +30,11 @@ struct StepTimerView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .animation(reduceMotion ? nil : Motion.standard, value: state)
-                    if state == .running, timer?.delivery == .alarm {
+                    if timer?.isEstimated == true {
+                        Text("Die Restzeit ist geschätzt, bis das System sie meldet.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else if state == .running, timer?.delivery == .alarm {
                         Text("Der Timer läuft weiter, auch wenn du die App schließt.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -154,12 +158,13 @@ struct OtherTimersView: View {
         let isPaused = entry.timer.end == nil
         let symbol = isFinished ? "bell.fill" : (isPaused ? "pause.fill" : "timer")
         let step = "Schritt \(entry.stepIndex + 1)"
-        let status = isFinished ? "Timer abgelaufen" : (isPaused ? "pausiert, " : "") + "noch " + DurationText.spoken(seconds: remaining)
+        let estimate = entry.timer.isEstimated ? "ca. " : ""
+        let status = isFinished ? "Timer abgelaufen" : (isPaused ? "pausiert, " : "") + "noch " + (entry.timer.isEstimated ? "etwa " : "") + DurationText.spoken(seconds: remaining)
         return Button {
             onSelect(entry.stepIndex)
         } label: {
             Label {
-                Text(isFinished ? "\(step): Timer abgelaufen" : "\(step): \(DurationText.clock(seconds: remaining))")
+                Text(isFinished ? "\(step): Timer abgelaufen" : "\(step): \(estimate)\(DurationText.clock(seconds: remaining))")
                     .rollingNumber(trigger: remaining, countsDown: true)
             } icon: {
                 Image(systemName: symbol)

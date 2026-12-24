@@ -190,12 +190,81 @@ struct SystemTimerTests {
     }
 
     @Test func movesToNotificationWhenPermissionIsRevoked() async {
+        _ = await notifier.requestAuthorization()
         await start()
         clock.advance(10)
         system.authorization = .denied
         await store.refresh()
         #expect(system.alarms.isEmpty)
         #expect(notifier.scheduled == [run: 50])
+    }
+
+    @Test func noticesRevokedNotifications() async {
+        system.authorization = .denied
+        await start(600)
+        notifier.allows = false
+        await store.refresh()
+        #expect(timer.flatMap(store.hint) == .alarmsDenied(notifies: false))
+        #expect(notifier.scheduled.isEmpty)
+        let other = UUID()
+        await store.start(id: other, recipeTitle: "Reis", stepNumber: 1, seconds: 600)
+        #expect(store.timer(for: other).flatMap(store.hint) == .alarmsDenied(notifies: false))
+        notifier.allows = true
+        await store.refresh()
+        #expect(notifier.scheduled.count == 2)
+    }
+
+    @Test func hintSurvivesSuccessOfAnotherTimer() async {
+        notifier.allows = false
+        system.failsToSchedule = true
+        await start(600)
+        system.failsToSchedule = false
+        await store.start(id: UUID(), recipeTitle: "Reis", stepNumber: 1, seconds: 600)
+        #expect(timer.flatMap(store.hint) == .alarmFailed(notifies: false))
+    }
+
+    @Test func refreshNeverAsks() async {
+        await start(600)
+        system.authorization = .denied
+        await store.refresh()
+        #expect(timer?.delivery == CookTimer.Delivery.none)
+        #expect(timer.flatMap(store.hint) == .alarmsDenied(notifies: false))
+        system.authorization = .notDetermined
+        await store.refresh()
+        #expect(system.authorizationRequests == 0)
+        #expect(notifier.authorizationRequests == 0)
+    }
+
+    // MARK: Nachhinkende und fehlende Zeiten
+
+    @Test func ignoresTimesFromBeforeTheLastResume() async {
+        await start(600)
+        let started = clock.now
+        store.pause(id: id)
+        clock.advance(3)
+        await store.resume(id: id)
+        system.alarms[run] = .countdown(end: started + 600, since: started)
+        await store.refresh()
+        #expect(timer?.remainingSeconds(at: clock.now) == 600)
+        system.alarms[run] = .countdown(end: clock.now + 599, since: clock.now)
+        await store.refresh()
+        #expect(timer?.remainingSeconds(at: clock.now) == 599)
+    }
+
+    @Test func pauseWhileAppWasClosedIsMarkedAsEstimateAndCorrected() async throws {
+        await start(600)
+        try system.pause(id: run)
+        clock.advance(900)
+        let restored = relaunch()
+        #expect(restored.timer(for: id)?.isEstimated == true)
+        #expect(restored.timer(for: id)?.isFinished(at: clock.now) == false)
+        await restored.resume(id: id)
+        #expect(restored.timer(for: id)?.isEstimated == true)
+        #expect(restored.timer(for: id)?.isFinished(at: clock.now) == false)
+        system.alarms[run] = .countdown(end: clock.now + 580, since: clock.now)
+        await restored.refresh()
+        #expect(restored.timer(for: id)?.isEstimated == false)
+        #expect(restored.timer(for: id)?.remainingSeconds(at: clock.now) == 580)
     }
 
     // MARK: Neustart der App
@@ -252,6 +321,18 @@ struct SystemTimerTests {
         #expect(relaunch().timers.count == 1)
         clock.advance(4_000)
         #expect(relaunch().timers.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func forgetsLongPausedTimers(usesAlarm: Bool) async {
+        system.authorization = usesAlarm ? .authorized : .denied
+        await start(600)
+        store.pause(id: id)
+        clock.advance(3_600)
+        #expect(relaunch().timers.count == 1)
+        clock.advance(24 * 3_600)
+        #expect(relaunch().timers.isEmpty)
+        #expect(system.alarms.isEmpty)
     }
 
     @Test func storageSurvivesEncoding() async throws {

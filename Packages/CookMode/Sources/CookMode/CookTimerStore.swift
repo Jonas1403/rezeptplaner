@@ -37,7 +37,6 @@ final class CookTimerStore {
     /// `nil`, solange noch nicht gefragt wurde.
     private(set) var notificationsAllowed: Bool?
     private(set) var alarmsDenied = false
-    private(set) var alarmFailed = false
 
     @ObservationIgnored private let system: any SystemTimerServing
     @ObservationIgnored private let notifier: any TimerNotifying
@@ -48,8 +47,10 @@ final class CookTimerStore {
     @ObservationIgnored private var unconfirmedRuns: [UUID: Date] = [:]
 
     private static let confirmationTime: TimeInterval = 2
-    /// So lange bleibt ein ohne Alarm abgelaufener Timer nach einem Neustart der App sichtbar.
+    /// So lange bleibt ein ohne Alarm abgelaufener Timer sichtbar.
     private static let finishedLifetime: TimeInterval = 60 * 60
+    /// Danach kocht niemand mehr weiter. Betrifft auch Timer gelöschter Rezepte, die sonst niemand mehr abbrechen könnte.
+    private static let pausedLifetime: TimeInterval = 24 * 60 * 60
 
     init(
         system: any SystemTimerServing,
@@ -82,10 +83,7 @@ final class CookTimerStore {
     private func restore() {
         let date = now()
         let alarmIDs = Set((system.currentAlarms() ?? []).map(\.id))
-        timers = storage.load().filter { timer in
-            if timer.delivery == .alarm || alarmIDs.contains(timer.runID) { return true }
-            return timer.end.map { date.timeIntervalSince($0) < Self.finishedLifetime } ?? true
-        }
+        timers = storage.load()
         // Die App endete mitten im Planen. Der Alarm kann trotzdem schon stehen.
         for index in timers.indices where timers[index].delivery == .pending {
             if alarmIDs.contains(timers[index].runID) {
@@ -96,9 +94,26 @@ final class CookTimerStore {
                 timers[index].delivery = .none
             }
         }
+        // Während die App beendet war, kann der Timer unbemerkt pausiert worden sein.
+        for index in timers.indices where timers[index].delivery == .alarm { timers[index].isEstimated = true }
         save()
+        removeExpired()
         let undelivered = timers.filter { $0.delivery == .none && $0.isRunning(at: date) }.map(\.id)
         redeliver(undelivered.compactMap(beginRun))
+    }
+
+    /// Räumt Timer weg, die niemand mehr braucht.
+    private func removeExpired() {
+        let date = now()
+        for timer in timers {
+            let isExpired = switch timer.state {
+            case .running(let end):
+                timer.delivery != .alarm && date.timeIntervalSince(end) >= Self.finishedLifetime
+            case .paused:
+                timer.pausedAt.map { date.timeIntervalSince($0) >= Self.pausedLifetime } ?? false
+            }
+            if isExpired { cancel(id: timer.id) }
+        }
     }
 
     // MARK: Bedienung
@@ -129,13 +144,13 @@ final class CookTimerStore {
             timers.append(new)
         }
         save()
-        await deliver(new.runID)
+        await deliver(new.runID, mayAsk: true)
     }
 
     func pause(id: UUID) {
         guard let index = index(of: id), case .running(let end) = timers[index].state else { return }
-        let remaining = end.timeIntervalSince(now())
-        guard remaining > 0 else { return }
+        let date = now()
+        guard timers[index].isRunning(at: date) else { return }
         if timers[index].delivery == .alarm {
             guard (try? system.pause(id: timers[index].runID)) != nil else {
                 // Das System sieht den Timer anders, etwa weil er gerade abgelaufen ist.
@@ -147,23 +162,28 @@ final class CookTimerStore {
             timers[index].runID = UUID()
             timers[index].delivery = .none
         }
-        timers[index].state = .paused(remaining: remaining)
+        timers[index].state = .paused(remaining: max(0, end.timeIntervalSince(date)))
+        timers[index].pausedAt = date
         save()
     }
 
     func resume(id: UUID) async {
         guard let index = index(of: id), case .paused(let remaining) = timers[index].state else { return }
-        let running = CookTimer.State.running(end: now().addingTimeInterval(remaining))
+        let date = now()
+        let running = CookTimer.State.running(end: date.addingTimeInterval(remaining))
         if timers[index].delivery == .alarm {
             guard (try? system.resume(id: timers[index].runID)) != nil else {
                 redeliver(sync())
                 return
             }
             timers[index].state = running
+            timers[index].pausedAt = nil
+            timers[index].resumedAt = date
             save()
         } else {
             timers[index].state = running
-            if let run = beginRun(id) { await deliver(run) }
+            timers[index].pausedAt = nil
+            if let run = beginRun(id) { await deliver(run, mayAsk: true) }
         }
     }
 
@@ -183,18 +203,19 @@ final class CookTimerStore {
         }
     }
 
-    /// Zurück in der App: Stand übernehmen und inzwischen erteilte Erlaubnisse nutzen.
+    /// Zurück in der App: Stand übernehmen und geänderte Erlaubnisse berücksichtigen. Fragt nie nach.
     func refresh() async {
+        notificationsAllowed = await notifier.authorization()
         var runs = sync()
+        removeExpired()
         let date = now()
-        let wasRefused = alarmsDenied || alarmFailed || notificationsAllowed == false
         for timer in timers where timer.isRunning(at: date) {
-            let canUpgrade = timer.delivery == .notification && system.isAuthorized && !alarmFailed
-            if canUpgrade || (timer.delivery == .none && wasRefused), let run = beginRun(timer.id) {
-                runs.append(run)
-            }
+            let isStuck = timer.delivery == .none && (system.isAuthorized || notificationsAllowed == true)
+            let canUpgrade = timer.delivery == .notification && system.isAuthorized && !timer.alarmFailed
+            let lostNotification = timer.delivery == .notification && notificationsAllowed != true
+            if isStuck || canUpgrade || lostNotification, let run = beginRun(timer.id) { runs.append(run) }
         }
-        for run in runs { await deliver(run) }
+        for run in runs { await deliver(run, mayAsk: false) }
     }
 
     func hint(for timer: CookTimer) -> Hint? {
@@ -206,8 +227,10 @@ final class CookTimerStore {
         case .notification:
             notifies = true
         case .none:
-            guard let notificationsAllowed, alarmsDenied || alarmFailed else { return nil }
-            notifies = notificationsAllowed
+            guard alarmsDenied || timer.alarmFailed else { return nil }
+            // Pausiert und noch nicht gefragt: Das Fortsetzen fragt.
+            guard notificationsAllowed != nil || timer.end != nil else { return nil }
+            notifies = notificationsAllowed == true
         }
         return alarmsDenied ? .alarmsDenied(notifies: notifies) : .alarmFailed(notifies: notifies)
     }
@@ -247,9 +270,7 @@ final class CookTimerStore {
                 return planned.map { date.timeIntervalSince($0) < Self.confirmationTime } == true ? timer : nil
             }
             unconfirmedRuns[timer.runID] = nil
-            var timer = timer
-            timer.state = state(for: phase, current: timer.state, at: date)
-            return timer
+            return adopting(phase, in: timer, at: date)
         }
         if updated != timers {
             timers = updated
@@ -265,17 +286,35 @@ final class CookTimerStore {
     }
 
     /// Ohne Zeitangabe des Systems gilt die eigene Rechnung, bis die Live-Aktivität die genaue Zeit meldet.
-    private func state(for phase: SystemAlarm.Phase, current: CookTimer.State, at date: Date) -> CookTimer.State {
-        switch (phase, current) {
-        case (.countdown(let end?), _): .running(end: end)
-        case (.countdown(nil), .paused(let remaining)): .running(end: date.addingTimeInterval(remaining))
-        case (.countdown(nil), .running): current
-        case (.paused(let remaining?), _): .paused(remaining: remaining)
-        case (.paused(nil), .running(let end)): .paused(remaining: max(0, end.timeIntervalSince(date)))
-        case (.paused(nil), .paused): current
-        case (.alerting, .running(let end)) where end <= date: current
-        case (.alerting, _): .running(end: date)
+    private func adopting(_ phase: SystemAlarm.Phase, in timer: CookTimer, at date: Date) -> CookTimer {
+        var timer = timer
+        switch (phase, timer.state) {
+        case (.countdown(let end?, let since), _) where !isOutdated(since, for: timer):
+            timer.state = .running(end: end)
+            timer.isEstimated = false
+        case (.countdown, .paused(let remaining)):
+            timer.state = .running(end: date.addingTimeInterval(remaining))
+            timer.isEstimated = true
+        case (.paused(let remaining?), _):
+            timer.state = .paused(remaining: remaining)
+            timer.isEstimated = false
+        case (.paused(nil), .running(let end)):
+            timer.state = .paused(remaining: max(0, end.timeIntervalSince(date)))
+            timer.isEstimated = true
+        case (.alerting, _):
+            timer.state = .running(end: min(timer.end ?? date, date))
+            timer.isEstimated = false
+        case (.countdown, .running), (.paused(nil), .paused):
+            break
         }
+        timer.pausedAt = timer.end == nil ? timer.pausedAt ?? date : nil
+        return timer
+    }
+
+    /// Kurz nach dem Fortsetzen in der App kann die Live-Aktivität noch den vorigen Lauf zeigen.
+    private func isOutdated(_ since: Date?, for timer: CookTimer) -> Bool {
+        guard let since, let resumedAt = timer.resumedAt else { return false }
+        return since < resumedAt.addingTimeInterval(-1)
     }
 
     /// Die Erlaubnis wurde entzogen: Kein Alarm klingelt mehr, also übernehmen Mitteilungen.
@@ -302,6 +341,8 @@ final class CookTimerStore {
         let run = UUID()
         timers[index].runID = run
         timers[index].delivery = .pending
+        timers[index].alarmFailed = false
+        timers[index].isEstimated = false
         save()
         return run
     }
@@ -309,13 +350,14 @@ final class CookTimerStore {
     private func redeliver(_ runs: [UUID]) {
         guard !runs.isEmpty else { return }
         Task {
-            for run in runs { await deliver(run) }
+            for run in runs { await deliver(run, mayAsk: false) }
         }
     }
 
     /// Plant den Alarm, sonst eine Mitteilung. Nach jedem `await` kann der Lauf pausiert, abgebrochen oder ersetzt sein.
-    private func deliver(_ run: UUID) async {
-        let isAuthorized = await system.requestAuthorization()
+    /// - Parameter mayAsk: Nur nach einem Tipp des Nutzers `true`.
+    private func deliver(_ run: UUID, mayAsk: Bool) async {
+        let isAuthorized = mayAsk ? await system.requestAuthorization() : system.isAuthorized
         alarmsDenied = system.isDenied
         guard let timer = pendingTimer(run) else { return }
         if isAuthorized {
@@ -330,7 +372,6 @@ final class CookTimerStore {
                     try? system.cancel(id: run)
                     return
                 }
-                alarmFailed = false
                 unconfirmedRuns[run] = now()
                 redeliver(sync())
                 return
@@ -339,12 +380,15 @@ final class CookTimerStore {
                 try? system.cancel(id: run)
             }
         }
-        alarmFailed = !alarmsDenied
-        await deliverNotification(run)
+        guard let index = timers.firstIndex(where: { $0.runID == run }) else { return }
+        timers[index].alarmFailed = !alarmsDenied
+        await deliverNotification(run, mayAsk: mayAsk)
     }
 
-    private func deliverNotification(_ run: UUID) async {
-        if notificationsAllowed != true, pendingTimer(run) != nil {
+    private func deliverNotification(_ run: UUID, mayAsk: Bool) async {
+        // Immer frisch: Der Nutzer kann Mitteilungen inzwischen ausgeschaltet haben.
+        notificationsAllowed = await notifier.authorization()
+        if notificationsAllowed == nil, mayAsk, pendingTimer(run) != nil {
             notificationsAllowed = await notifier.requestAuthorization()
         }
         guard let timer = pendingTimer(run), let end = timer.end else { return }

@@ -3,7 +3,8 @@ import Foundation
 /// Stand eines Alarms im System. Zeiten fehlen, solange die Live-Aktivität sie noch nicht geliefert hat.
 struct SystemAlarm: Sendable, Equatable {
     enum Phase: Sendable, Equatable {
-        case countdown(end: Date?)
+        /// `since`: Beginn oder letztes Fortsetzen.
+        case countdown(end: Date?, since: Date? = nil)
         case paused(remaining: TimeInterval?)
         case alerting
     }

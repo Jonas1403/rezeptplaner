@@ -26,6 +26,14 @@ struct CookTimer: Identifiable, Sendable, Equatable, Codable {
     let totalSeconds: Int
     var state: State
     var delivery = Delivery.none
+    /// Erlaubt, aber der Alarm dieses Laufs ließ sich nicht planen.
+    var alarmFailed = false
+    /// Seit wann der Timer pausiert.
+    var pausedAt: Date?
+    /// Zuletzt in der App fortgesetzt. Ältere Zeiten der Live-Aktivität sind überholt.
+    var resumedAt: Date?
+    /// Das System hat einen Wechsel, aber noch keine Zeit gemeldet. Die Restzeit ist nur geschätzt.
+    var isEstimated = false
 
     /// Restzeit in Sekunden, aufgerundet: 0 erst, wenn der Timer wirklich abgelaufen ist.
     func remainingSeconds(at now: Date) -> Int {
@@ -41,10 +49,11 @@ struct CookTimer: Identifiable, Sendable, Equatable, Codable {
     }
 
     func isFinished(at now: Date) -> Bool {
-        end.map { $0 <= now } ?? false
+        // Ob ein geschätzter Timer abgelaufen ist, weiß nur das System.
+        !isEstimated && end.map { $0 <= now } ?? false
     }
 
     func isRunning(at now: Date) -> Bool {
-        end.map { $0 > now } ?? false
+        end != nil && !isFinished(at: now)
     }
 }

@@ -64,7 +64,7 @@ struct AlarmKitTimers: SystemTimerServing {
             return .paused(remaining: max(0, paused.totalCountdownDuration - paused.previouslyElapsedDuration))
         case .scheduled, .countdown:
             guard case .countdown(let countdown)? = mode else { return .countdown(end: nil) }
-            return .countdown(end: countdown.fireDate)
+            return .countdown(end: countdown.fireDate, since: countdown.startDate)
         @unknown default:
             return .countdown(end: nil)
         }
