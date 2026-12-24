@@ -16,7 +16,8 @@ xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
 
 xcodebuild test -project Rezeptplaner.xcodeproj -scheme Rezeptplaner \
-  -destination "id=$UDID" -derivedDataPath DerivedData > out/test.log 2>&1
+  -destination "id=$UDID" -derivedDataPath DerivedData \
+  -IDEBuildingContinueBuildingAfterErrors=YES > out/test.log 2>&1
 result=$?
 grep -E "error:|✘|failed|warning: .*Sendable" out/test.log | sort -u | head -200 > out/errors.txt
 tail -n 300 out/test.log > out/tail.log && mv out/tail.log out/test.log

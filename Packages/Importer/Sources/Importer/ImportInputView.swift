@@ -16,7 +16,7 @@ struct ImportInputView: View {
                     .autocorrectionDisabled()
                     .frame(minHeight: TapTarget.minimum)
                 // Der Aufruf kann außerhalb des Main Actors kommen.
-                PasteButton(payloadType: String.self) { @Sendable texts in
+                PasteButton(payloadType: String.self) { @Sendable [model] texts in
                     let text = texts.joined(separator: "\n")
                     Task { @MainActor in model.paste(text) }
                 }
@@ -32,7 +32,7 @@ struct ImportInputView: View {
 
             Section {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    rowLabel("Screenshot auswählen", systemImage: "photo")
+                    RowLabel("Screenshot auswählen", systemImage: "photo")
                 }
             } header: {
                 SectionTitle("Screenshot")
@@ -58,10 +58,21 @@ struct ImportInputView: View {
     }
 
     private func rowButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { rowLabel(title, systemImage: systemImage) }
+        Button(action: action) { RowLabel(title, systemImage: systemImage) }
+    }
+}
+
+/// Eigene View statt Methode, weil der Label-Builder von `PhotosPicker` nicht auf dem Main Actor läuft.
+private struct RowLabel: View {
+    private let title: String
+    private let systemImage: String
+
+    nonisolated init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
     }
 
-    private func rowLabel(_ title: String, systemImage: String) -> some View {
+    var body: some View {
         Label(title, systemImage: systemImage)
             .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
             .contentShape(Rectangle())
