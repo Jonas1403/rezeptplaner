@@ -5,6 +5,7 @@ import Importer
 import Planner
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct RezeptplanerApp: App {
@@ -19,6 +20,7 @@ struct RezeptplanerApp: App {
         } catch {
             fatalError("Datenspeicher konnte nicht geöffnet werden: \(error)")
         }
+        UNUserNotificationCenter.current().delegate = ForegroundNotifications.shared
         if demo { DemoData.insert(into: container.mainContext) }
     }
 
