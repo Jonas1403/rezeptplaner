@@ -1,5 +1,6 @@
 import Core
 import CookMode
+import DesignSystem
 import Importer
 import Planner
 import SwiftData
@@ -20,7 +21,7 @@ struct RezeptplanerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup { RootView().tint(AppColor.accent) }
             .modelContainer(container)
     }
 }
