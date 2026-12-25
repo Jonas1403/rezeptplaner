@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Bedient die App mit den Demodaten aus `DemoData`. Erwartet einen frischen Simulator wie in der CI.
@@ -179,15 +180,70 @@ final class RezeptplanerUITests: XCTestCase {
 
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
-        attachScreenshot("Timer bei verlassener App")
+        assertIslandShowsTimer()
+        pauseFromSystemViews()
         app.activate()
-        assertAppears(timer("Läuft"))
+        assertAppears(timer("Pausiert"))
 
         tap("Abbrechen")
         assertAppears(timer("Bereit"))
         assertAppears(app.buttons["Timer starten"])
         assertDisappears(app.buttons["Abbrechen"])
         attachScreenshot("Timer abgebrochen")
+    }
+
+    /// Die kompakte Insel füllt sich erst kurz nach dem Verlassen der App. Ihr Inhalt ist für den Test nur im Bild greifbar:
+    /// Rechts muss helle Schrift auf überwiegend schwarzem Grund stehen.
+    private func assertIslandShowsTimer() {
+        let deadline = Date.now.addingTimeInterval(20)
+        var isFilled = false
+        repeat {
+            RunLoop.current.run(until: .now.addingTimeInterval(1))
+            isFilled = islandHasText(XCUIScreen.main.screenshot().image)
+        } while !isFilled && Date.now < deadline
+        attachScreenshot("Timer bei verlassener App")
+        XCTAssertTrue(isFilled, "Die Dynamic Island zeigt keine Restzeit")
+    }
+
+    private func islandHasText(_ image: UIImage) -> Bool {
+        guard let source = image.cgImage else { return false }
+        let size = CGSize(width: source.width, height: source.height)
+        // Restzeit rechts in der Insel, gemessen am 6,3-Zoll-Gerät der CI.
+        let area = CGRect(x: size.width * 0.69, y: size.height * 0.028, width: size.width * 0.09, height: size.height * 0.018)
+        guard let crop = source.cropping(to: area.integral) else { return false }
+        var pixels = [UInt8](repeating: 0, count: crop.width * crop.height)
+        let isDrawn = pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: crop.width, height: crop.height, bitsPerComponent: 8,
+                bytesPerRow: crop.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ) else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+            return true
+        }
+        guard isDrawn else { return false }
+        let dark = pixels.count { $0 < 40 }
+        let bright = pixels.count { $0 > 180 }
+        return dark > pixels.count / 2 && bright > pixels.count / 50
+    }
+
+    /// Mitteilungszentrale (Ansicht wie auf dem Sperrbildschirm) ansehen, dann in der ausgeklappten Insel pausieren.
+    private func pauseFromSystemViews() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.002))
+            .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)))
+        RunLoop.current.run(until: .now.addingTimeInterval(3))
+        attachScreenshot("Timer in der Mitteilungszentrale")
+        XCUIDevice.shared.press(.home)
+        RunLoop.current.run(until: .now.addingTimeInterval(2))
+
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.037)).press(forDuration: 1.2)
+        let pause = springboard.buttons["Pause"]
+        let isExpanded = pause.waitForExistence(timeout: 10)
+        attachScreenshot("Dynamic Island ausgeklappt")
+        XCTAssertTrue(isExpanded, "Kein Pause-Button in der ausgeklappten Insel: \(springboard.debugDescription)")
+        pause.tap()
+        XCTAssertTrue(springboard.buttons["Fortsetzen"].waitForExistence(timeout: 10), "Pausieren in der Insel wirkt nicht")
+        attachScreenshot("Dynamic Island pausiert")
     }
 
     /// Erst die Alarme, danach nur im Ersatzfall die Mitteilungen.
