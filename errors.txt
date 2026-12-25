@@ -1,0 +1,4 @@
+✔ Test failedPauseAdoptsTheSystemState() passed after 0.001 seconds.
+◇ Test failedPauseAdoptsTheSystemState() started.
+✔ Test failedPlanningFallsBackWithoutLeavingAnAlarm() passed after 0.001 seconds.
+◇ Test failedPlanningFallsBackWithoutLeavingAnAlarm() started.

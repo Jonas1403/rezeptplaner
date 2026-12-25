@@ -1,0 +1,400 @@
+    t =    26.00s Find the Button (First Match)
+    t =    26.34s Swipe up Target Application 'com.jonasknaup.Rezeptplaner'
+    t =    26.34s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    26.34s     Find the Target Application 'com.jonasknaup.Rezeptplaner'
+    t =    26.40s     Check for interrupting elements affecting "Rezeptplaner" Application
+    t =    26.46s     Synthesize event
+    t =    26.90s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    27.40s Checking existence of `"2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    27.66s Find the "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    27.88s Checking existence of `Any (First Match)`
+    t =    28.09s Find the "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    28.28s Find the Any (First Match)
+    t =    28.64s Added attachment named 'Zutat erledigt'
+    t =    28.64s Waiting 15.0s for "Eigener Eintrag" TextField to exist
+    t =    29.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Eigener Eintrag" TextField`
+    t =    29.67s         Checking existence of `"Eigener Eintrag" TextField`
+    t =    29.74s Tap "Eigener Eintrag" TextField
+    t =    29.74s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    29.74s     Find the "Eigener Eintrag" TextField
+    t =    29.82s     Check for interrupting elements affecting "Eigener Eintrag" TextField
+    t =    29.87s     Synthesize event
+    t =    30.17s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    39.29s Type 'Butter
+' into "Eigener Eintrag" TextField
+    t =    39.30s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    39.45s     Find the "Eigener Eintrag" TextField
+    t =    39.72s     Check for interrupting elements affecting "Eigener Eintrag" TextField
+    t =    39.80s     Synthesize event
+    t =    40.20s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    40.41s Waiting 15.0s for Button (First Match) to exist
+    t =    41.48s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    41.48s         Checking existence of `Button (First Match)`
+    t =    41.70s Find the "Eintrag hinzufügen" Button
+    t =    41.90s Added attachment named 'Eigener Eintrag'
+    t =    41.91s Checking existence of `"2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    42.10s Find the "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    42.36s Tap "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    42.36s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    42.37s     Find the "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    42.58s     Check for interrupting elements affecting "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    42.66s     Synthesize event
+    t =    42.96s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    44.05s Waiting 5.0s for "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button to not exist
+    t =    45.09s     Checking `Expect predicate `existsNoRetry == 0` for object "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    45.09s         Checking existence of `"2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    45.77s Waiting 5.0s for "Erledigt" StaticText to not exist
+    t =    46.82s     Checking `Expect predicate `existsNoRetry == 0` for object "Erledigt" StaticText`
+    t =    46.83s         Checking existence of `"Erledigt" StaticText`
+    t =    47.10s Checking existence of `"2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    47.35s Swipe down Target Application 'com.jonasknaup.Rezeptplaner'
+    t =    47.35s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    47.35s     Find the Target Application 'com.jonasknaup.Rezeptplaner'
+    t =    47.41s     Check for interrupting elements affecting "Rezeptplaner" Application
+    t =    47.46s     Synthesize event
+    t =    47.90s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    50.01s Checking existence of `"2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button`
+    t =    50.62s Find the "2 TL Currypulver, Cremiges Kichererbsen-Curry mit Spinat" Button
+    t =    51.03s Added attachment named 'Haken entfernt'
+    t =    51.04s Tear Down
+Test Case '-[RezeptplanerUITests.RezeptplanerUITests testShoppingList]' passed (51.390 seconds).
+Test Case '-[RezeptplanerUITests.RezeptplanerUITests testSystemTimer]' started.
+    t =     0.00s Start Test at 2026-12-25 04:06:33.084
+    t =     0.08s Set Up
+    t =     0.08s Open com.jonasknaup.Rezeptplaner
+    t =     0.08s     Launch com.jonasknaup.Rezeptplaner
+    t =     0.08s         Terminate com.jonasknaup.Rezeptplaner:18388
+2026-12-25 04:06:34.284 xcodebuild[8560:28800] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 04:06:34.284 xcodebuild[8560:28800] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.43s         Setting up automation session
+    t =     5.93s         Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    10.58s Waiting 15.0s for Any (First Match) to exist
+    t =    11.61s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    11.61s         Checking existence of `Any (First Match)`
+    t =    15.19s Waiting 15.0s for "Timer starten" Button to exist
+    t =    16.23s     Checking `Expect predicate `existsNoRetry == 1` for object "Timer starten" Button`
+    t =    16.23s         Checking existence of `"Timer starten" Button`
+    t =    16.54s Tap "Timer starten" Button
+    t =    16.54s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    16.55s     Find the "Timer starten" Button
+    t =    16.64s     Check for interrupting elements affecting "Timer starten" Button
+    t =    16.69s     Synthesize event
+    t =    17.00s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    17.77s Waiting 15.0s for Alert (First Match) to exist
+    t =    18.80s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    18.80s         Checking existence of `Alert (First Match)`
+    t =    18.99s Find the Alert (First Match)
+    t =    19.25s Added attachment named 'Systemabfrage 1'
+    t =    19.25s Tap Button (First Match)
+    t =    19.25s     Wait for com.apple.springboard to idle
+    t =    19.25s     Find the Button (First Match)
+    t =    19.34s     Check for interrupting elements affecting "Allow" Button
+    t =    19.53s     Synthesize event
+    t =    19.86s     Wait for com.apple.springboard to idle
+    t =    20.24s Waiting 5.0s for "Allow “Rezeptplaner” to schedule alarms and timers?" Alert to not exist
+    t =    21.31s     Checking `Expect predicate `existsNoRetry == 0` for object "Allow “Rezeptplaner” to schedule alarms and timers?" Alert`
+    t =    21.31s         Checking existence of `"Allow “Rezeptplaner” to schedule alarms and timers?" Alert`
+    t =    21.39s Waiting 3.0s for Alert (First Match) to exist
+    t =    22.45s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    22.45s         Checking existence of `Alert (First Match)`
+    t =    22.53s         Capturing element debug description
+    t =    23.48s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    23.48s         Checking existence of `Alert (First Match)`
+    t =    23.54s         Capturing element debug description
+    t =    24.39s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    24.40s         Checking existence of `Alert (First Match)`
+    t =    24.44s         Capturing element debug description
+    t =    24.44s     Checking existence of `Alert (First Match)`
+    t =    24.49s Collecting debug information to assist test failure triage
+    t =    24.49s     Requesting snapshot of accessibility hierarchy for app with pid 1432
+    t =    24.57s Waiting 15.0s for "Pause" Button to exist
+    t =    25.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause" Button`
+    t =    25.58s         Checking existence of `"Pause" Button`
+    t =    25.68s Waiting 15.0s for Any (First Match) to exist
+    t =    26.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    26.74s         Checking existence of `Any (First Match)`
+    t =    27.15s Waiting 15.0s for Any (First Match) to exist
+    t =    28.21s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    28.21s         Checking existence of `Any (First Match)`
+    t =    28.65s Added attachment named 'Timer läuft'
+    t =    28.65s Waiting 15.0s for "Pause" Button to exist
+    t =    29.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause" Button`
+    t =    29.68s         Checking existence of `"Pause" Button`
+    t =    29.79s Tap "Pause" Button
+    t =    29.79s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    29.80s     Find the "Pause" Button
+    t =    29.93s     Check for interrupting elements affecting "Pause" Button
+    t =    29.99s     Synthesize event
+    t =    30.33s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    30.33s Waiting 15.0s for Any (First Match) to exist
+    t =    31.38s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    31.38s         Checking existence of `Any (First Match)`
+    t =    31.43s Waiting 15.0s for "Fortsetzen" Button to exist
+    t =    32.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    32.45s         Checking existence of `"Fortsetzen" Button`
+    t =    32.48s Waiting 5.0s for "Pause" Button to not exist
+    t =    33.51s     Checking `Expect predicate `existsNoRetry == 0` for object "Pause" Button`
+    t =    33.51s         Checking existence of `"Pause" Button`
+    t =    33.72s Added attachment named 'Timer pausiert'
+    t =    33.72s Waiting 15.0s for "Fortsetzen" Button to exist
+    t =    34.76s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    34.76s         Checking existence of `"Fortsetzen" Button`
+    t =    34.89s Tap "Fortsetzen" Button
+    t =    34.89s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    34.89s     Find the "Fortsetzen" Button
+    t =    35.00s     Check for interrupting elements affecting "Fortsetzen" Button
+    t =    35.10s     Synthesize event
+    t =    35.42s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    35.43s Waiting 15.0s for Any (First Match) to exist
+    t =    36.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    36.46s         Checking existence of `Any (First Match)`
+    t =    36.55s Waiting 5.0s for "Fortsetzen" Button to not exist
+    t =    37.58s     Checking `Expect predicate `existsNoRetry == 0` for object "Fortsetzen" Button`
+    t =    37.58s         Checking existence of `"Fortsetzen" Button`
+    t =    37.65s Pressing Home button
+    t =    45.08s Added attachment named 'Timer bei verlassener App'
+    t =    45.09s Press Application 'com.apple.springboard'[0.15, 0.00] for 0.1 seconds, then drag to Application 'com.apple.springboard'[0.15, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    45.09s     Wait for com.apple.springboard to idle
+    t =    45.14s     Find the Application 'com.apple.springboard'
+    t =    45.31s     Check for interrupting elements affecting " " Application
+    t =    45.41s     Synthesize event
+    t =    45.42s         Find the Application 'com.apple.springboard'
+    t =    45.51s         Find the Application 'com.apple.springboard'
+    t =    45.58s         Find the Application 'com.apple.springboard'
+    t =    45.73s         Find the Application 'com.apple.springboard'
+    t =    45.86s         Find the Application 'com.apple.springboard'
+    t =    47.77s     Wait for com.apple.springboard to idle
+    t =    52.97s Added attachment named 'Timer in der Mitteilungszentrale'
+    t =    53.01s Pressing Home button
+    t =    55.54s Press Application 'com.apple.springboard'[0.50, 0.04] for 1.2 seconds
+    t =    55.54s     Wait for com.apple.springboard to idle
+    t =    56.67s     Find the Application 'com.apple.springboard'
+    t =    56.81s     Check for interrupting elements affecting " " Application
+    t =    57.06s     Synthesize event
+    t =    57.09s         Find the Application 'com.apple.springboard'
+    t =    57.18s         Find the Application 'com.apple.springboard'
+    t =    57.26s         Find the Application 'com.apple.springboard'
+    t =    58.94s     Wait for com.apple.springboard to idle
+    t =    58.96s Waiting 10.0s for "Pause" Button to exist
+    t =    60.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause" Button`
+    t =    60.04s         Checking existence of `"Pause" Button`
+    t =    60.83s Added attachment named 'Dynamic Island ausgeklappt'
+    t =    60.84s Requesting snapshot of accessibility hierarchy for app with pid 1432
+    t =    66.10s Requesting snapshot of accessibility hierarchy for app with pid 1432
+    t =    66.59s Added attachment named 'Elemente bei ausgeklappter Insel'
+    t =    66.62s Tap "Pause" Button
+    t =    66.62s     Wait for com.apple.springboard to idle
+    t =    66.84s     Find the "Pause" Button
+    t =    67.06s     Check for interrupting elements affecting "Pause" Button
+    t =    67.49s     Synthesize event
+    t =    68.24s     Wait for com.apple.springboard to idle
+    t =    68.58s Waiting 60.0s for "Fortsetzen" Button to exist
+    t =    69.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    69.61s         Checking existence of `"Fortsetzen" Button`
+    t =    69.78s         Capturing element debug description
+    t =    70.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    70.69s         Checking existence of `"Fortsetzen" Button`
+    t =    70.82s         Capturing element debug description
+    t =    71.70s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    71.70s         Checking existence of `"Fortsetzen" Button`
+    t =    71.94s         Capturing element debug description
+    t =    72.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    72.62s         Checking existence of `"Fortsetzen" Button`
+    t =    72.81s         Capturing element debug description
+    t =    73.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    73.61s         Checking existence of `"Fortsetzen" Button`
+    t =    73.74s         Capturing element debug description
+    t =    74.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    74.68s         Checking existence of `"Fortsetzen" Button`
+    t =    74.78s         Capturing element debug description
+    t =    75.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    75.64s         Checking existence of `"Fortsetzen" Button`
+    t =    76.29s         Capturing element debug description
+    t =    76.66s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    76.66s         Checking existence of `"Fortsetzen" Button`
+    t =    77.34s         Capturing element debug description
+    t =    77.77s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    77.78s         Checking existence of `"Fortsetzen" Button`
+    t =    78.28s         Capturing element debug description
+    t =    78.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    78.84s         Checking existence of `"Fortsetzen" Button`
+    t =    79.43s         Capturing element debug description
+    t =    79.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    79.64s         Checking existence of `"Fortsetzen" Button`
+    t =    80.61s         Capturing element debug description
+    t =    81.74s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    81.74s         Checking existence of `"Fortsetzen" Button`
+    t =    82.00s         Capturing element debug description
+    t =    82.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    82.68s         Checking existence of `"Fortsetzen" Button`
+    t =    82.89s         Capturing element debug description
+    t =    83.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    83.67s         Checking existence of `"Fortsetzen" Button`
+    t =    84.07s         Capturing element debug description
+    t =    84.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    84.64s         Checking existence of `"Fortsetzen" Button`
+    t =    84.82s         Capturing element debug description
+    t =    85.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    85.63s         Checking existence of `"Fortsetzen" Button`
+    t =    85.81s         Capturing element debug description
+    t =    86.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    86.64s         Checking existence of `"Fortsetzen" Button`
+    t =    86.78s         Capturing element debug description
+    t =    87.72s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    87.74s         Checking existence of `"Fortsetzen" Button`
+    t =    88.05s         Capturing element debug description
+    t =    88.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    88.62s         Checking existence of `"Fortsetzen" Button`
+    t =    88.80s         Capturing element debug description
+    t =    89.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    89.62s         Checking existence of `"Fortsetzen" Button`
+    t =    89.83s         Capturing element debug description
+    t =    90.65s     Checking `Expect predicate `existsNoRetry == 1` for object "Fortsetzen" Button`
+    t =    90.65s         Checking existence of `"Fortsetzen" Button`
+    t =    91.26s Added attachment named 'Dynamic Island nach Pause'
+    t =    91.26s Open com.jonasknaup.Rezeptplaner
+    t =    91.27s     Activate com.jonasknaup.Rezeptplaner
+    t =    94.72s         Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    94.72s Waiting 15.0s for Any (First Match) to exist
+    t =    95.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    95.74s         Checking existence of `Any (First Match)`
+    t =    96.70s Waiting 15.0s for "Abbrechen" Button to exist
+    t =    97.73s     Checking `Expect predicate `existsNoRetry == 1` for object "Abbrechen" Button`
+    t =    97.73s         Checking existence of `"Abbrechen" Button`
+    t =    97.77s Tap "Abbrechen" Button
+    t =    97.77s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    97.77s     Find the "Abbrechen" Button
+    t =    97.82s     Check for interrupting elements affecting "Abbrechen" Button
+    t =    98.47s     Synthesize event
+    t =    98.82s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    98.83s Waiting 15.0s for Any (First Match) to exist
+    t =    99.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    99.88s         Checking existence of `Any (First Match)`
+    t =    99.94s Waiting 15.0s for "Timer starten" Button to exist
+    t =   100.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Timer starten" Button`
+    t =   100.95s         Checking existence of `"Timer starten" Button`
+    t =   101.01s Waiting 5.0s for "Abbrechen" Button to not exist
+    t =   102.07s     Checking `Expect predicate `existsNoRetry == 0` for object "Abbrechen" Button`
+    t =   102.07s         Checking existence of `"Abbrechen" Button`
+    t =   102.24s Added attachment named 'Timer abgebrochen'
+    t =   102.25s Tear Down
+Test Case '-[RezeptplanerUITests.RezeptplanerUITests testSystemTimer]' passed (103.065 seconds).
+Test Case '-[RezeptplanerUITests.RezeptplanerUITests testWeekSwitching]' started.
+    t =     0.00s Start Test at 2026-12-25 04:08:16.151
+    t =     0.08s Set Up
+    t =     0.08s Open com.jonasknaup.Rezeptplaner
+    t =     0.08s     Launch com.jonasknaup.Rezeptplaner
+    t =     0.08s         Terminate com.jonasknaup.Rezeptplaner:20204
+2026-12-25 04:08:17.314 xcodebuild[8560:28800] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 04:08:17.314 xcodebuild[8560:28800] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     9.14s         Setting up automation session
+    t =    26.28s         Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    41.69s Waiting 15.0s for Any (First Match) to exist
+    t =    42.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.74s         Checking existence of `Any (First Match)`
+    t =    44.18s Checking existence of `Any (First Match)`
+    t =    44.42s Checking existence of `"Zur aktuellen Woche" Button`
+    t =    44.51s Waiting 15.0s for "Nächste Woche" Button to exist
+    t =    45.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Nächste Woche" Button`
+    t =    45.54s         Checking existence of `"Nächste Woche" Button`
+    t =    45.59s Tap "Nächste Woche" Button
+    t =    45.59s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    45.60s     Find the "Nächste Woche" Button
+    t =    45.65s     Check for interrupting elements affecting "chevron.right" Button
+    t =    45.71s     Synthesize event
+    t =    46.13s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    47.09s Waiting 15.0s for Any (First Match) to exist
+    t =    48.11s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.11s         Checking existence of `Any (First Match)`
+    t =    48.24s Waiting 5.0s for Any (First Match) to not exist
+    t =    49.26s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    49.26s         Checking existence of `Any (First Match)`
+    t =    49.42s Waiting 15.0s for Any (First Match) to exist
+    t =    50.44s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    50.44s         Checking existence of `Any (First Match)`
+    t =    50.82s Added attachment named 'Nächste Woche'
+    t =    50.82s Waiting 15.0s for "Nächste Woche" Button to exist
+    t =    51.83s     Checking `Expect predicate `existsNoRetry == 1` for object "Nächste Woche" Button`
+    t =    51.83s         Checking existence of `"Nächste Woche" Button`
+    t =    51.89s Tap "Nächste Woche" Button
+    t =    51.89s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    51.89s     Find the "Nächste Woche" Button
+    t =    51.94s     Check for interrupting elements affecting "chevron.right" Button
+    t =    51.99s     Synthesize event
+    t =    52.29s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    52.35s Waiting 15.0s for Any (First Match) to exist
+    t =    53.38s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    53.38s         Checking existence of `Any (First Match)`
+    t =    53.59s Waiting 5.0s for Any (First Match) to not exist
+    t =    54.59s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    54.59s         Checking existence of `Any (First Match)`
+    t =    54.94s Waiting 15.0s for "Zur aktuellen Woche" Button to exist
+    t =    55.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Zur aktuellen Woche" Button`
+    t =    55.98s         Checking existence of `"Zur aktuellen Woche" Button`
+    t =    56.08s Tap "Zur aktuellen Woche" Button
+    t =    56.08s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    56.09s     Find the "Zur aktuellen Woche" Button
+    t =    56.15s     Check for interrupting elements affecting "Zur aktuellen Woche" Button
+    t =    56.25s     Synthesize event
+    t =    56.55s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    56.56s Waiting 15.0s for Any (First Match) to exist
+    t =    57.57s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    57.58s         Checking existence of `Any (First Match)`
+    t =    57.85s Waiting 5.0s for Any (First Match) to not exist
+    t =    58.86s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    58.86s         Checking existence of `Any (First Match)`
+    t =    59.18s Waiting 5.0s for Any (First Match) to not exist
+    t =    60.19s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    60.19s         Checking existence of `Any (First Match)`
+    t =    60.37s Waiting 5.0s for "Zur aktuellen Woche" Button to not exist
+    t =    61.39s     Checking `Expect predicate `existsNoRetry == 0` for object "Zur aktuellen Woche" Button`
+    t =    61.39s         Checking existence of `"Zur aktuellen Woche" Button`
+    t =    61.45s Waiting 15.0s for "Vorherige Woche" Button to exist
+    t =    62.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Vorherige Woche" Button`
+    t =    62.48s         Checking existence of `"Vorherige Woche" Button`
+    t =    62.54s Tap "Vorherige Woche" Button
+    t =    62.54s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    62.55s     Find the "Vorherige Woche" Button
+    t =    62.62s     Check for interrupting elements affecting "chevron.left" Button
+    t =    62.68s     Synthesize event
+    t =    62.99s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    62.99s Waiting 15.0s for Any (First Match) to exist
+    t =    64.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    64.00s         Checking existence of `Any (First Match)`
+    t =    64.14s Waiting 5.0s for Any (First Match) to not exist
+    t =    65.16s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    65.16s         Checking existence of `Any (First Match)`
+    t =    65.42s Added attachment named 'Letzte Woche'
+    t =    65.42s Waiting 15.0s for "Nächste Woche" Button to exist
+    t =    66.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Nächste Woche" Button`
+    t =    66.47s         Checking existence of `"Nächste Woche" Button`
+    t =    66.54s Tap "Nächste Woche" Button
+    t =    66.54s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    66.54s     Find the "Nächste Woche" Button
+    t =    66.60s     Check for interrupting elements affecting "chevron.right" Button
+    t =    66.65s     Synthesize event
+    t =    66.95s     Wait for com.jonasknaup.Rezeptplaner to idle
+    t =    66.95s Waiting 15.0s for Any (First Match) to exist
+    t =    67.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    67.98s         Checking existence of `Any (First Match)`
+    t =    68.09s Waiting 5.0s for Any (First Match) to not exist
+    t =    69.11s     Checking `Expect predicate `existsNoRetry == 0` for object Any (First Match)`
+    t =    69.11s         Checking existence of `Any (First Match)`
+    t =    69.34s Tear Down
+Test Case '-[RezeptplanerUITests.RezeptplanerUITests testWeekSwitching]' passed (69.566 seconds).
+Test Suite 'RezeptplanerUITests' passed at 2026-12-25 04:09:25.718.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 402.223 (402.233) seconds
+Test Suite 'RezeptplanerUITests.xctest' passed at 2026-12-25 04:09:25.719.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 402.223 (402.234) seconds
+Test Suite 'All tests' passed at 2026-12-25 04:09:25.719.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 402.223 (402.235) seconds
+2026-12-25 04:09:26.906 xcodebuild[8560:28800] [MT] IDETestOperationsObserverDebug: 441.071 elapsed -- Testing started completed.
+2026-12-25 04:09:26.906 xcodebuild[8560:28800] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 04:09:26.906 xcodebuild[8560:28800] [MT] IDETestOperationsObserverDebug: 441.071 sec, +441.071 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/rezeptplaner/rezeptplaner/DerivedData/Logs/Test/Test-Rezeptplaner-2026.12.25_04-02-01-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

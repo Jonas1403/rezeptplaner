@@ -1,0 +1,203 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "9893D09B-355D-4897-A6E1-42CB2873E56D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Guten Appetit_0_1E75FB31-EAD3-48F1-ABBC-9287746EDEF1.png",
+        "timestamp" : 1798171502.103
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "0B5C64B3-AB98-49CA-A027-A7455F044F5D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Letzter Schritt_0_2FB56375-1188-4AC7-ADF1-5B1DC9288638.png",
+        "timestamp" : 1798171496.879
+      }
+    ],
+    "testIdentifier" : "RezeptplanerUITests/testCookModeToTheEndAndBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/Rezeptplaner/RezeptplanerUITests/RezeptplanerUITests/testCookModeToTheEndAndBack"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "BA5D9B42-C1EF-4663-B923-A1BC605DEDDD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Bibliothek nach der Rückkehr_0_E876E936-97DE-4C79-925F-DA063B802EE9.png",
+        "timestamp" : 1798171541.334
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "CA79B95F-5533-45E5-87F2-D7F22720BA69.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Detail, 5 Portionen_0_3D836495-5B1C-4DB9-B8BA-6BF20CF13248.png",
+        "timestamp" : 1798171531.602
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "3690B8CA-CCC8-4CB6-A141-03C2409340FF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Detail, 4 Portionen_0_32B030D6-B14A-4062-9749-A1A5383C53FA.png",
+        "timestamp" : 1798171524.509
+      }
+    ],
+    "testIdentifier" : "RezeptplanerUITests/testRecipeDetailAndServings()",
+    "testIdentifierURL" : "test://com.apple.xcode/Rezeptplaner/RezeptplanerUITests/RezeptplanerUITests/testRecipeDetailAndServings"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "8C988FF6-989A-43FB-BA2D-59D79A3F5A82.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Haken entfernt_0_B3AFB76E-AFFD-4F3C-B4CB-AC760F3027B1.png",
+        "timestamp" : 1798171592.723
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "ADB4473A-6857-45E6-B235-621CA6B642A8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Eigener Eintrag_0_654ECC11-0DA0-405F-83DF-EB5F5AE15294.png",
+        "timestamp" : 1798171583.595
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "6ACF036E-C55A-4FC9-824D-6DD915F50DA5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Zutat erledigt_0_96DAB613-9237-41F1-BD6B-7BEF1FFCE24C.png",
+        "timestamp" : 1798171570.332
+      }
+    ],
+    "testIdentifier" : "RezeptplanerUITests/testShoppingList()",
+    "testIdentifierURL" : "test://com.apple.xcode/Rezeptplaner/RezeptplanerUITests/RezeptplanerUITests/testShoppingList"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "66672156-EF0C-4F02-B48A-BBF2C2955F3D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Timer abgebrochen_0_B0F8C039-F088-4B2F-8A0D-D429726357FD.png",
+        "timestamp" : 1798171695.324
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "B30A53B1-62FC-4414-B4E8-3C00B0E3C8AC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Dynamic Island nach Pause_0_667D772B-EAF2-4D72-B2D3-A74632E8D034.png",
+        "timestamp" : 1798171684.346
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "33237220-2ADF-4982-8E01-FED10E0570BE.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Elemente bei ausgeklappter Insel_0_05F5DD18-F709-41B9-A324-3F1ED76F5300.txt",
+        "timestamp" : 1798171659.677
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "97092342-C87F-4B56-8B59-261E283A7611.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Dynamic Island ausgeklappt_0_9B89489A-6C53-40CD-83A1-98117CE9A06B.png",
+        "timestamp" : 1798171653.909
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5A33EE22-5861-4533-B3FD-4446FEA24E97.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Timer in der Mitteilungszentrale_0_6C777EAA-3BB6-48FF-8824-3F5707B349EE.png",
+        "timestamp" : 1798171646.048
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "31A232E4-E37C-4359-9269-A3CEA106220A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Timer bei verlassener App_0_D1CB3870-AE12-4CB9-8AB5-2D597F603E6B.png",
+        "timestamp" : 1798171638.159
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "5046073F-D9A0-4D12-8413-1EDD2A382793.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Timer pausiert_0_2CA7E635-3355-4015-9BAE-A8FF2103278B.png",
+        "timestamp" : 1798171626.799
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "B2DFF2AA-DE3F-471B-B5C5-788E42365AFA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Timer läuft_0_329B5FBF-8243-4636-839B-7AD65F87AECC.png",
+        "timestamp" : 1798171621.73
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "99E6FD4F-A51A-424A-949A-8092A4D361B3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Systemabfrage 1_0_BD92D5E3-B2E2-4B81-9D34-2D64A6709799.png",
+        "timestamp" : 1798171612.329
+      }
+    ],
+    "testIdentifier" : "RezeptplanerUITests/testSystemTimer()",
+    "testIdentifierURL" : "test://com.apple.xcode/Rezeptplaner/RezeptplanerUITests/RezeptplanerUITests/testSystemTimer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "34DFF6C9-EBBF-4E50-806C-7FE7078232BA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Letzte Woche_0_B045C1E4-94FB-4312-8F41-C6B6E0A7EA4B.png",
+        "timestamp" : 1798171761.571
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "43E9EB2C-0B74-4D1A-B994-78F34C3A5714.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Nächste Woche_0_581263D3-5ACD-4ED9-9E93-237A2F0AA4FD.png",
+        "timestamp" : 1798171746.969
+      }
+    ],
+    "testIdentifier" : "RezeptplanerUITests/testWeekSwitching()",
+    "testIdentifierURL" : "test://com.apple.xcode/Rezeptplaner/RezeptplanerUITests/RezeptplanerUITests/testWeekSwitching"
+  }
+]
