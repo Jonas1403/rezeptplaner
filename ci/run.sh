@@ -30,6 +30,9 @@ tail -n 400 out/test.log > out/tail.log && mv out/tail.log out/test.log
 
 # Bilder aus den UI-Tests, auch und gerade bei Fehlschlägen.
 xcrun xcresulttool export attachments --path DerivedData/Logs/Test/*.xcresult --output-path out/uitests || true
+# Videos fehlgeschlagener UI-Tests sprengen die Dateigrenze von GitHub.
+find out/uitests -type f -size +20M -delete
+cat out/errors.txt
 
 # Auch nach fehlgeschlagenen Tests, die Bilder helfen beim Suchen.
 bash ci/screenshots.sh "$UDID" || exit 1

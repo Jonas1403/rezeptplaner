@@ -240,7 +240,11 @@ final class RezeptplanerUITests: XCTestCase {
         let pause = springboard.buttons["Pause"]
         let isExpanded = pause.waitForExistence(timeout: 10)
         attachScreenshot("Dynamic Island ausgeklappt")
-        XCTAssertTrue(isExpanded, "Kein Pause-Button in der ausgeklappten Insel: \(springboard.debugDescription)")
+        let hierarchy = XCTAttachment(string: springboard.debugDescription)
+        hierarchy.name = "Elemente bei ausgeklappter Insel"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
+        XCTAssertTrue(isExpanded, "Kein Pause-Button in der ausgeklappten Insel")
         pause.tap()
         XCTAssertTrue(springboard.buttons["Fortsetzen"].waitForExistence(timeout: 10), "Pausieren in der Insel wirkt nicht")
         attachScreenshot("Dynamic Island pausiert")
