@@ -68,13 +68,22 @@ public struct RecipeDraft: Sendable, Hashable {
     public var ingredients: [Ingredient]
     public var steps: [RecipeStep]
     public var sourceURL: URL?
+    public var imageData: Data?
 
-    public init(title: String, servings: Int = 2, ingredients: [Ingredient] = [], steps: [RecipeStep] = [], sourceURL: URL? = nil) {
+    public init(
+        title: String,
+        servings: Int = 2,
+        ingredients: [Ingredient] = [],
+        steps: [RecipeStep] = [],
+        sourceURL: URL? = nil,
+        imageData: Data? = nil
+    ) {
         self.title = title
         self.servings = servings
         self.ingredients = ingredients
         self.steps = steps
         self.sourceURL = sourceURL
+        self.imageData = imageData
     }
 }
 
@@ -85,7 +94,10 @@ public final class Recipe {
     public var ingredients: [Ingredient]
     public var steps: [RecipeStep]
     public var sourceURL: URL?
+    @Attribute(.externalStorage) public var imageData: Data?
     public var createdAt: Date
+    /// Wird ein Rezept gelöscht, verschwinden auch seine Einträge im Wochenplan.
+    @Relationship(deleteRule: .cascade, inverse: \PlannedMeal.recipe) public var plannedMeals: [PlannedMeal] = []
 
     public init(draft: RecipeDraft, createdAt: Date = .now) {
         self.title = draft.title
@@ -93,6 +105,7 @@ public final class Recipe {
         self.ingredients = draft.ingredients
         self.steps = draft.steps
         self.sourceURL = draft.sourceURL
+        self.imageData = draft.imageData
         self.createdAt = createdAt
     }
 }
@@ -107,5 +120,35 @@ public final class PlannedMeal {
         self.day = day
         self.servings = servings
         self.recipe = recipe
+    }
+}
+
+/// Abgehakte Position der aus dem Wochenplan berechneten Einkaufsliste.
+@Model
+public final class ShoppingCheck {
+    /// Stabiler Schlüssel der zusammengeführten Zutat, vergeben vom Planner.
+    public var itemKey: String
+    public var weekStart: Date
+    /// Menge beim Abhaken. Steigt der Bedarf danach, gilt die Position wieder als offen.
+    public var amount: Double?
+
+    public init(itemKey: String, weekStart: Date, amount: Double? = nil) {
+        self.itemKey = itemKey
+        self.weekStart = weekStart
+        self.amount = amount
+    }
+}
+
+/// Von Hand ergänzte Position der Einkaufsliste.
+@Model
+public final class ManualShoppingItem {
+    public var name: String
+    public var isChecked: Bool
+    public var createdAt: Date
+
+    public init(name: String, isChecked: Bool = false, createdAt: Date = .now) {
+        self.name = name
+        self.isChecked = isChecked
+        self.createdAt = createdAt
     }
 }

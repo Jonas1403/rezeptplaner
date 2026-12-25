@@ -8,6 +8,6 @@ let package = Package(
     dependencies: [.package(path: "../Core"), .package(path: "../DesignSystem")],
     targets: [
         .target(name: "Planner", dependencies: ["Core", "DesignSystem"]),
-        .testTarget(name: "PlannerTests", dependencies: ["Planner"]),
+        .testTarget(name: "PlannerTests", dependencies: ["Planner", "Core"]),
     ]
 )

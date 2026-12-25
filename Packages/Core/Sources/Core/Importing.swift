@@ -22,20 +22,43 @@ public struct PendingImport: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// Übergabe von der Share Extension an die App über die App-Group.
+/// Übergabe von der Share Extension an die App über die App-Group. Mehrere Imports warten in Reihenfolge.
 public enum PendingImportStore {
     private static let suite = "group.com.jonasknaup.rezeptplaner"
-    private static let key = "pendingImport"
+    private static let key = "pendingImports"
 
-    public static func save(_ item: PendingImport) {
-        guard let data = try? JSONEncoder().encode(item) else { return }
-        UserDefaults(suiteName: suite)?.set(data, forKey: key)
+    /// `false`, wenn nichts gespeichert werden konnte, zum Beispiel ohne App-Group.
+    @discardableResult
+    public static func save(_ item: PendingImport) -> Bool {
+        // Ohne Container-Zugriff liefert UserDefaults trotzdem ein Objekt, schreibt aber ins Leere.
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suite) != nil,
+              let defaults = UserDefaults(suiteName: suite) else { return false }
+        return save(item, in: defaults)
     }
 
     public static func take() -> PendingImport? {
-        guard let defaults = UserDefaults(suiteName: suite),
-              let data = defaults.data(forKey: key) else { return nil }
-        defaults.removeObject(forKey: key)
-        return try? JSONDecoder().decode(PendingImport.self, from: data)
+        UserDefaults(suiteName: suite).flatMap(take(from:))
+    }
+
+    static func save(_ item: PendingImport, in defaults: UserDefaults) -> Bool {
+        guard let data = try? JSONEncoder().encode(items(in: defaults) + [item]) else { return false }
+        defaults.set(data, forKey: key)
+        return true
+    }
+
+    static func take(from defaults: UserDefaults) -> PendingImport? {
+        var waiting = items(in: defaults)
+        guard !waiting.isEmpty else { return nil }
+        let first = waiting.removeFirst()
+        if waiting.isEmpty {
+            defaults.removeObject(forKey: key)
+        } else {
+            defaults.set(try? JSONEncoder().encode(waiting), forKey: key)
+        }
+        return first
+    }
+
+    private static func items(in defaults: UserDefaults) -> [PendingImport] {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([PendingImport].self, from: $0) } ?? []
     }
 }

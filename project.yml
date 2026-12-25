@@ -1,5 +1,6 @@
 name: Rezeptplaner
 options:
+  developmentLanguage: de
   bundleIdPrefix: com.jonasknaup
   deploymentTarget:
     iOS: "26.0"
@@ -17,12 +18,23 @@ targets:
   Rezeptplaner:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      # Die Buttons der Live-Aktivität laufen im Prozess der App.
+      - TimerWidget/TimerIntents.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jonasknaup.Rezeptplaner
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Rezeptplaner
-        UILaunchScreen: {}
+        CFBundleDevelopmentRegion: de
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+        NSAlarmKitUsageDescription: Damit dich Küchentimer auch bei gesperrtem iPhone und im Stummmodus zuverlässig erinnern.
+        NSSupportsLiveActivities: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     entitlements:
@@ -36,14 +48,18 @@ targets:
       - package: Planner
       - package: CookMode
       - target: ShareExtension
+      - target: TimerWidget
   ShareExtension:
     type: app-extension
     platform: iOS
     sources: [ShareExtension]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jonasknaup.Rezeptplaner.ShareExtension
     info:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Rezept speichern
+        CFBundleDevelopmentRegion: de
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -59,6 +75,32 @@ targets:
         com.apple.security.application-groups: [group.com.jonasknaup.rezeptplaner]
     dependencies:
       - package: Core
+  TimerWidget:
+    type: app-extension
+    platform: iOS
+    sources: [TimerWidget]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.jonasknaup.Rezeptplaner.TimerWidget
+    info:
+      path: TimerWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Küchentimer
+        CFBundleDevelopmentRegion: de
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    dependencies:
+      - package: Core
+      - package: DesignSystem
+  RezeptplanerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Rezeptplaner
 schemes:
   Rezeptplaner:
     build:
@@ -70,3 +112,4 @@ schemes:
         - package: Importer/ImporterTests
         - package: Planner/PlannerTests
         - package: CookMode/CookModeTests
+        - RezeptplanerUITests
