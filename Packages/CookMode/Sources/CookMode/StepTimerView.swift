@@ -33,11 +33,11 @@ struct StepTimerView: View {
                     if timer?.isEstimated == true {
                         Text("Die Restzeit ist geschätzt, bis das System sie meldet.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColor.secondaryText)
                     } else if state == .running, timer?.delivery == .alarm {
                         Text("Der Timer läuft weiter, auch wenn du die App schließt.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColor.secondaryText)
                     }
                 }
             }

@@ -23,6 +23,7 @@ public struct WeekPlanView: View {
                 } footer: {
                     if days.allSatisfy({ $0.meals.isEmpty }) {
                         Text("Für diese Woche ist noch nichts geplant. Füge bei einem Tag ein Gericht hinzu.")
+                            .foregroundStyle(AppColor.secondaryText)
                     }
                 }
                 ForEach(days) { day in
@@ -94,7 +95,7 @@ public struct WeekPlanView: View {
                         .font(AppFont.cardTitle)
                     Text(ServingScaler.text(meal.servings))
                         .font(AppFont.metadata)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColor.secondaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Menu {

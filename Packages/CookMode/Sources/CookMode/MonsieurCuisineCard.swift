@@ -41,7 +41,7 @@ struct MonsieurCuisineCard: View {
                 if advice.showsDisclaimer {
                     Text("Die App steuert das Gerät nicht, stelle alles von Hand ein. Die Modelle unterscheiden sich. Hier gilt die vorsichtigste Grenze der verglichenen Anleitungen, maßgeblich ist die Anleitung deines Geräts.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColor.secondaryText)
                 }
                 if !advice.sources.isEmpty {
                     sourceLinks(advice.sources)

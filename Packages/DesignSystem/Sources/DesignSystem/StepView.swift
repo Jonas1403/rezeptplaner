@@ -45,7 +45,7 @@ public struct StepView<Accessory: View>: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(heading)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
                 Text(text)
                     .font(prominence == .cooking ? AppFont.cookingStep : AppFont.body)
             }
@@ -54,7 +54,7 @@ public struct StepView<Accessory: View>: View {
                 Text("\(number).")
                     .font(.headline)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
                 Text(text)
                     .font(AppFont.body)
             }

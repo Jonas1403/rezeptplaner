@@ -28,6 +28,7 @@ public struct ErrorState: View {
             }
         } description: {
             Text(message)
+                .foregroundStyle(AppColor.secondaryText)
         } actions: {
             Button(retryTitle, action: retry)
                 .primaryActionStyle()

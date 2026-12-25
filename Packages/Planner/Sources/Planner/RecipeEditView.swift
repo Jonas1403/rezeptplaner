@@ -173,7 +173,7 @@ private struct StepEditRow: View {
                     .accessibilityLabel("Timer in Minuten")
                 if !field.timer.isBlank {
                     Text("Min.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColor.secondaryText)
                         .accessibilityHidden(true)
                 }
             }

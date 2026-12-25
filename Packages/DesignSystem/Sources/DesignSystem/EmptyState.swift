@@ -47,6 +47,7 @@ public struct EmptyState: View {
             }
         } description: {
             Text(message)
+                .foregroundStyle(AppColor.secondaryText)
         } actions: {
             if let actionTitle {
                 Button(actionTitle, action: action)

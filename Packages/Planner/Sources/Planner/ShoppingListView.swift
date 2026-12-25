@@ -74,7 +74,7 @@ public struct ShoppingListView: View {
                 )
             } else if open.isEmpty {
                 Label("Alle Zutaten sind abgehakt.", systemImage: "checkmark.circle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
                     .frame(minHeight: TapTarget.minimum)
             }
             ForEach(open) { item in
@@ -109,6 +109,7 @@ public struct ShoppingListView: View {
             SectionTitle("Eigene Einträge")
         } footer: {
             Text("Eigene Einträge erscheinen in jeder Woche, bis du sie löschst.")
+                .foregroundStyle(AppColor.secondaryText)
         }
     }
 

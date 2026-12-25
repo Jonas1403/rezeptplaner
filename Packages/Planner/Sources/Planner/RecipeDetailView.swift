@@ -139,7 +139,7 @@ public struct RecipeDetailView<CookDestination: View>: View {
             ServingsStepper(servings: $servings, in: ServingScaler.range(including: max(recipe.servings, servings)))
             if recipe.ingredients.isEmpty {
                 Text("Keine Zutaten eingetragen.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
             }
             let factor = ServingScaler.factor(from: recipe.servings, to: servings)
             ForEach(recipe.ingredients) { ingredient in
@@ -150,6 +150,7 @@ public struct RecipeDetailView<CookDestination: View>: View {
         } footer: {
             if recipe.servings > 0, servings != recipe.servings {
                 Text("Umgerechnet. Das Rezept ist für \(ServingScaler.text(recipe.servings)) angelegt.")
+                    .foregroundStyle(AppColor.secondaryText)
             }
         }
     }
@@ -158,14 +159,14 @@ public struct RecipeDetailView<CookDestination: View>: View {
         Section {
             if recipe.steps.isEmpty {
                 Text("Keine Schritte eingetragen.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
             }
             ForEach(Array(recipe.steps.enumerated()), id: \.element.id) { index, step in
                 StepView(number: index + 1, text: step.text) {
                     if let seconds = step.timerSeconds, seconds > 0 {
                         Label(DurationText.spoken(seconds: seconds), systemImage: "timer")
                             .font(AppFont.metadata)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColor.secondaryText)
                     }
                 }
                 .padding(.vertical, Spacing.xSmall)

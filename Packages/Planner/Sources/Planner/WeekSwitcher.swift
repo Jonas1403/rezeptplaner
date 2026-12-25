@@ -16,7 +16,7 @@ struct WeekSwitcher: View {
                             .font(AppFont.cardTitle)
                         Text(week.rangeText)
                             .font(AppFont.metadata)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColor.secondaryText)
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)

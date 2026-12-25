@@ -131,7 +131,7 @@ struct AddMealView: View {
                             .font(AppFont.body)
                         Text(ServingScaler.text(recipe.servings))
                             .font(AppFont.metadata)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColor.secondaryText)
                     }
                     .frame(minHeight: TapTarget.minimum)
                 }

@@ -41,7 +41,7 @@ public struct RecipeCard: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(AppFont.metadata)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColor.secondaryText)
                 }
                 if !metadata.isEmpty {
                     metadataLayout {
@@ -50,7 +50,7 @@ public struct RecipeCard: View {
                         }
                     }
                     .font(AppFont.metadata)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.secondaryText)
                 }
             }
             .multilineTextAlignment(.leading)

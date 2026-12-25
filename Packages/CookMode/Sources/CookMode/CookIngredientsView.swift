@@ -15,13 +15,16 @@ struct CookIngredientsView: View {
                     EmptyState("Keine Zutaten", systemImage: "carrot", message: "Für dieses Rezept sind keine Zutaten eingetragen.")
                 } else {
                     List {
-                        Section(servings == 1 ? "Für 1 Portion" : "Für \(servings) Portionen") {
+                        Section {
                             ForEach(ingredients) { ingredient in
                                 IngredientRow(
                                     name: ingredient.name,
                                     amount: IngredientAmount.text(for: ingredient, from: originalServings, to: servings)
                                 )
                             }
+                        } header: {
+                            Text(servings == 1 ? "Für 1 Portion" : "Für \(servings) Portionen")
+                                .foregroundStyle(AppColor.secondaryText)
                         }
                     }
                 }

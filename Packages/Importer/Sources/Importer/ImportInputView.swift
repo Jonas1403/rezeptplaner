@@ -36,6 +36,7 @@ struct ImportInputView: View {
                 SectionTitle("Link oder Text")
             } footer: {
                 Text("Instagram-Links lassen sich nicht laden. Kopiere stattdessen den Text des Beitrags oder wähle einen Screenshot aus.")
+                    .foregroundStyle(AppColor.secondaryText)
             }
 
             Section {
@@ -46,6 +47,7 @@ struct ImportInputView: View {
                 SectionTitle("Screenshot")
             } footer: {
                 Text("Der Text wird auf deinem Gerät erkannt.")
+                    .foregroundStyle(AppColor.secondaryText)
             }
 
             Section {
