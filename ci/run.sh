@@ -33,6 +33,7 @@ xcrun xcresulttool export attachments --path DerivedData/Logs/Test/*.xcresult --
 # Videos fehlgeschlagener UI-Tests sprengen die Dateigrenze von GitHub.
 find out/uitests -type f -size +20M -delete
 cat out/errors.txt
+cp ~/Library/Logs/DiagnosticReports/{Rezeptplaner,TimerWidget}*.ips out/ 2>/dev/null || true
 
 # Auch nach fehlgeschlagenen Tests, die Bilder helfen beim Suchen.
 bash ci/screenshots.sh "$UDID" || exit 1

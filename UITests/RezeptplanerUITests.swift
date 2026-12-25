@@ -178,8 +178,7 @@ final class RezeptplanerUITests: XCTestCase {
         assertAppears(timer("Läuft"))
         assertDisappears(app.buttons["Fortsetzen"])
 
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        leaveApp()
         assertIslandShowsTimer()
         pauseFromSystemViews()
         app.activate()
@@ -190,6 +189,23 @@ final class RezeptplanerUITests: XCTestCase {
         assertAppears(app.buttons["Timer starten"])
         assertDisappears(app.buttons["Abbrechen"])
         attachScreenshot("Timer abgebrochen")
+    }
+
+    /// Auf langsamen Runnern geht der erste Druck auf die Home-Taste manchmal verloren.
+    private func leaveApp() {
+        for attempt in 1...2 {
+            XCUIDevice.shared.press(.home)
+            let deadline = Date.now.addingTimeInterval(12)
+            while app.state == .runningForeground, Date.now < deadline {
+                RunLoop.current.run(until: .now.addingTimeInterval(0.5))
+            }
+            if app.state != .runningForeground { break }
+            attachScreenshot("App noch vorn nach Home-Taste \(attempt)")
+        }
+        XCTAssertTrue(
+            [.runningBackground, .runningBackgroundSuspended].contains(app.state),
+            "App nicht im Hintergrund, Zustand \(app.state.rawValue)"
+        )
     }
 
     /// Die kompakte Insel füllt sich erst kurz nach dem Verlassen der App. Ihr Inhalt ist für den Test nur im Bild greifbar:
