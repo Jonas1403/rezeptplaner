@@ -262,8 +262,10 @@ final class RezeptplanerUITests: XCTestCase {
         add(hierarchy)
         XCTAssertTrue(isExpanded, "Kein Pause-Button in der ausgeklappten Insel")
         pause.tap()
-        XCTAssertTrue(springboard.buttons["Fortsetzen"].waitForExistence(timeout: 10), "Pausieren in der Insel wirkt nicht")
-        attachScreenshot("Dynamic Island pausiert")
+        // Das System weckt dafür die App, auf langsamen Runnern dauert das.
+        let isPaused = springboard.buttons["Fortsetzen"].waitForExistence(timeout: 60)
+        attachScreenshot("Dynamic Island nach Pause")
+        XCTAssertTrue(isPaused, "Pausieren in der Insel wirkt nicht")
     }
 
     /// Erst die Alarme, danach nur im Ersatzfall die Mitteilungen.

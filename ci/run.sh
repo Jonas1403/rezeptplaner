@@ -24,6 +24,12 @@ xcode build-for-testing
 built=$?
 [ $built -eq 0 ] && xcode test-without-building
 result=$?
+# Systemprotokoll zu Timern und ihren Buttons, nur bei Fehlschlägen.
+if [ $built -eq 0 ] && [ $result -ne 0 ]; then
+  xcrun simctl spawn "$UDID" log show --last 15m --info --style compact --predicate \
+    '(process == "Rezeptplaner" OR process == "TimerWidget" OR process == "linkd" OR subsystem CONTAINS[c] "alarm" OR subsystem CONTAINS[c] "appintents") AND NOT subsystem CONTAINS "CoreData" AND (eventMessage CONTAINS[c] "intent" OR eventMessage CONTAINS[c] "alarm" OR messageType >= 16)' \
+    2>&1 | cut -c1-400 | tail -n 4000 > out/timer-system.log || true
+fi
 grep -E "error:|✘|failed|warning: .*Sendable" out/test.log | sort -u | head -200 > out/errors.txt
 tail -n 400 out/test.log > out/tail.log && mv out/tail.log out/test.log
 [ $built -eq 0 ] || exit $built
