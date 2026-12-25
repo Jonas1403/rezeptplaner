@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import CookMode
 
-private let suitableSteps: [(String, MachineOperation)] = [
+let suitableSteps: [(String, MachineOperation)] = [
     ("Alles mit der Brühe 15 Minuten weich kochen.", .cook),
     ("Koche die Nudeln in Salzwasser und gieße sie ab.", .cook),
     ("Die Suppe fein pürieren und mit Salz abschmecken.", .puree),
@@ -26,7 +26,7 @@ func recognizesSuitableSteps(text: String, operation: MachineOperation) {
     #expect(result.operation == operation)
 }
 
-private let otherSteps: [(String, StepSuitability.Verdict)] = [
+let otherSteps: [(String, StepSuitability.Verdict)] = [
     // Gehört nicht ins Gerät
     ("Zwiebeln in der Pfanne dünsten.", .blocked(.pan)),
     ("Das Steak scharf anbraten.", .blocked(.pan)),
@@ -102,7 +102,9 @@ func mostImportantObstacleWins(text: String, obstacle: Obstacle) {
     #expect(StepSuitability.durations(in: "1 Stunde und 30 Minuten") == [5400])
     #expect(StepSuitability.durations(in: "eine halbe Stunde") == [1800])
     #expect(StepSuitability.durations(in: "fünf Minuten") == [300])
-    #expect(StepSuitability.durations(in: "1/2 Stunde").isEmpty)
+    #expect(StepSuitability.durations(in: "1/2 Stunde") == [1800])
+    #expect(StepSuitability.durations(in: "1 1/2 Stunden") == [5400])
+    #expect(StepSuitability.durations(in: "1½ Stunden") == [5400])
 }
 
 @Test func onlySingleOperationsGetASuggestion() {

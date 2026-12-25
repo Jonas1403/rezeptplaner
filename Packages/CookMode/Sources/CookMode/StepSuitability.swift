@@ -31,7 +31,7 @@ enum MachineOperation: Sendable, Equatable, CaseIterable {
     fileprivate var pattern: String {
         switch self {
         case .steam:
-            word("dampfgaren|dampfgart|dämpfen|dämpfe|dämpft|über dampf garen|dampfgaraufsatz|dampfgareinsatz|dampfeinsatz")
+            word("dampfgaren|dampfgart|dämpfen|dämpfe|dämpft|über dampf garen|\(steamAttachment)")
         case .knead:
             word("kneten|knete|knetet|verkneten|verknete|verknetet|durchkneten")
         case .puree:
@@ -78,9 +78,14 @@ struct StepSuitability: Sendable, Equatable {
     var blendsHotFood = false
     /// Teilsatz, in dem der einzige Arbeitsgang steht. Leer, wenn er mehrmals vorkommt: Dann gilt keine Angabe sicher für alle.
     var clause = ""
-    /// Der Arbeitsgang steht im ersten Teilsatz, davor wurde also nichts anderes genannt.
-    var isFirstClause = false
-    /// Temperaturen aus anderen Teilsätzen. Ob sie zum Arbeitsgang gehören, ist offen.
+    /// Alles vom Anfang bis einschließlich `clause`. Belegte Werte für eine Zutat gelten nur, wenn davor nichts anderes genannt wurde.
+    var context = ""
+    /// Gegart wird im Kocheinsatz, auch wenn ihn erst der Teilsatz davor nennt.
+    var usesBasket = false
+    /// Irgendwo im Schritt steht eine Zeit.
+    var statesDuration = false
+    var statesReverse = false
+    /// Temperaturen aus anderen Teilsätzen, nur beim Garen. Ob sie zum Arbeitsgang gehören, ist offen.
     var otherTemperatures: [Int] = []
     /// Stufe, die im Text steht.
     var statedSpeed: String?
@@ -91,20 +96,23 @@ struct StepSuitability: Sendable, Equatable {
 
     /// Beurteilt einen Schritt nach Stichwörtern.
     static func assess(_ text: String) -> StepSuitability {
-        var found: [(operation: MachineOperation, clause: String, index: Int)] = []
+        var found: [Match] = []
         var mentioned: Set<MachineOperation> = []
         var obstacles: Set<Obstacle> = []
         var forbidsStirring = false
         var isNegated = false
         var chopsHotFood = false
-        /// Zuletzt genannter Ort. Er gilt, bis ein anderer genannt wird.
+        /// Zuletzt genannter Ort mit den dort genannten Zutaten. Er gilt weiter, solange nichts Eigenes folgt.
         var place: Obstacle?
+        var placeNouns: Set<String> = []
+        var attachment: Attachment?
 
-        let originals = clauses(of: text)
+        let parts = clauses(of: text)
+        let originals = parts.map(\.text)
         let stripped = originals.map { clause in
             [negatedPlace, negatedOperation, harmlessWithout].reduce(clause) { $0.replacing(pattern: $1, with: " ") }
         }
-        let hasOtherPlace = stripped.contains { clause in Obstacle.otherPlaces.contains { $0.applies(to: clause) } }
+        let hasOtherPlace = stripped.contains { clause in clause.matches(tray) || Obstacle.otherPlaces.contains { $0.applies(to: clause) } }
 
         for (index, clause) in stripped.enumerated() {
             if originals[index].matches(negatedStirring) { forbidsStirring = true }
@@ -121,14 +129,33 @@ struct StepSuitability: Sendable, Equatable {
             if operations.contains(.chop), clause.matches(word("knochen|muskatnuss|muskatnüsse")) { blockers.insert(.tooHard) }
             if clause.matches(cutting) { obstacles.insert(.cutting) }
 
+            let nouns = clause.nouns()
+            let refersBack = clause.matches(backReference)
             let namesPan = clause.matches(panPlace)
+            let previousPlace = place
             if let named = [Obstacle.oven, .grill, .microwave].first(where: blockers.contains) {
                 // Vorheizen sagt noch nicht, wo der nächste Teilsatz spielt.
                 if !clause.matches(preheating) { place = named }
             } else if namesPan {
                 place = .pan
+            } else if clause.matches(tray) {
+                // Ein Blech allein ist kein Garort, „auf das Blech legen und garen“ meint aber den Ofen.
+                place = .oven
             } else if clause.matches(machinePlace) {
                 place = nil
+            } else if !refersBack, !nouns.isSubset(of: placeNouns), place != .pan || parts[index].startsSentence {
+                // In der Pfanne geht es im selben Satz meist mit der nächsten Zutat weiter.
+                place = nil
+            }
+            if place != previousPlace { placeNouns = [] }
+            if place != nil { placeNouns.formUnion(nouns) }
+
+            if clause.matches(word(steamAttachment)) || clause.matches(basket) {
+                attachment = Attachment(isBasket: clause.matches(basket), nouns: nouns)
+            } else if place != nil || clause.matches(word("topf|kochtopf")) {
+                attachment = nil
+            } else if let current = attachment, !refersBack, !current.nouns.isEmpty, !nouns.isSubset(of: current.nouns) {
+                attachment = nil
             }
             // Dünsten und Rösten gehören zum genannten Ort. Gekocht wird weder im Ofen noch auf dem Grill.
             if let place {
@@ -162,7 +189,18 @@ struct StepSuitability: Sendable, Equatable {
             if !operations.isEmpty, clause.matches(negation) {
                 isNegated = true
             } else {
-                found += operations.map { (operation: $0, clause: clause, index: index) }
+                found += operations.map { operation in
+                    let usesAttachment = attachment != nil && (operation == .steam || clause.matches(attachmentCooking)) && operation.isHeating && operation != .sear
+                    let usesBasket = usesAttachment && attachment?.isBasket == true
+                    return Match(
+                        operation: usesAttachment && !usesBasket ? .steam : operation,
+                        clause: clause,
+                        index: index,
+                        usesBasket: usesBasket,
+                        // „In den Dampfgaraufsatz legen“ bereitet das Garen nur vor.
+                        isPreparation: operation == .steam && !clause.matches(steamVerbs) && !clause.matches(attachmentCooking)
+                    )
+                }
             }
         }
 
@@ -174,9 +212,13 @@ struct StepSuitability: Sendable, Equatable {
         if let last = found.last(where: { $0.operation.isHeating && $0.operation != .sear && !$0.clause.matches(boilingUp) }) {
             found.removeAll { $0.operation == .cook && $0.index < last.index && $0.clause.matches(boilingUp) }
         }
+        if let last = found.last(where: { $0.operation == .steam && !$0.isPreparation }) {
+            found.removeAll { $0.isPreparation && $0.index < last.index }
+        }
         // „Im Dampfgaraufsatz garen“ ist ein Vorgang.
         let steamClauses = Set(found.filter { $0.operation == .steam }.map(\.index))
         found.removeAll { steamClauses.contains($0.index) && ($0.operation == .cook || $0.operation == .gentleHeat) }
+        found = found.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         // Heizen setzt eine Stufe voraus (connect SKMC 1200 A1, S. 16), das Messer dreht also mit.
         if forbidsStirring, mentioned.contains(where: \.isHeating) {
             obstacles.insert(.constantStirring)
@@ -199,17 +241,35 @@ struct StepSuitability: Sendable, Equatable {
         case .single:
             if found.count == 1 {
                 result.clause = found[0].clause
-                result.isFirstClause = found[0].index == 0
+                result.context = stripped[...found[0].index].joined(separator: " ")
             }
+            result.usesBasket = !found.isEmpty && found.allSatisfy(\.usesBasket)
+            result.statesDuration = text.matches(anyDuration) || !durations(in: text).isEmpty
+            result.statesReverse = text.matches(word("linkslauf"))
             result.statedSpeed = text.range(of: "\\bstufe\\s*\\d+(?:[.,]\\d)?", options: [.regularExpression, .caseInsensitive])
                 .map { text[$0].dropFirst("Stufe".count).trimmingCharacters(in: .whitespaces) }
-            result.otherTemperatures = stripped
+            // Wer knetet oder püriert, stellt keine Temperatur ein: „auf 60 °C abkühlen lassen“ gehört zum Teilsatz davor.
+            result.otherTemperatures = !operations[0].isHeating ? [] : stripped
                 .filter { $0 != result.clause && !$0.matches(coreTemperature) }
                 .flatMap(temperatures(in:))
         case .negated, .separate, .partly, .irrelevant:
             break
         }
         return result
+    }
+
+    private struct Match: Equatable {
+        let operation: MachineOperation
+        let clause: String
+        let index: Int
+        let usesBasket: Bool
+        let isPreparation: Bool
+    }
+
+    /// Kocheinsatz oder Dampfgaraufsatz und die Zutaten, die im selben Teilsatz stehen.
+    private struct Attachment {
+        let isBasket: Bool
+        let nouns: Set<String>
     }
 
     private static func verdict(operations: [MachineOperation], obstacles: [Obstacle], isNegated: Bool) -> Verdict {
@@ -233,6 +293,9 @@ struct StepSuitability: Sendable, Equatable {
         let number = "\\d+(?:,\\d+)?|" + numberWords.keys.sorted().joined(separator: "|")
         let pattern = "(?<![\\w/,.])(\(number))(?:\\s*(?:-|–|bis)\\s*(?:\(number)))?\\s*(stunden?|std|h|minuten?|min|sekunden?|sek)\\b\\.?(?:\\s*(?:und\\s+)?(\\d{1,2})\\s*min(?:uten?)?\\b)?"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return [] }
+        let text = text
+            .replacing(pattern: "\\b(\\d+)\\s*(?:\\s1/2|½)", with: "$1,5")
+            .replacing(pattern: "(?<![\\d/])1/2\\b|½", with: "0,5")
         return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
             func group(_ index: Int) -> String? { Range(match.range(at: index), in: text).map { text[$0].lowercased() } }
             guard let value = group(1), let unit = group(2),
@@ -247,13 +310,21 @@ struct StepSuitability: Sendable, Equatable {
         "eineinhalb": 1.5, "anderthalb": 1.5, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "zehn": 10,
     ]
 
-    /// Trennt nicht in „2,5 Stunden“, „15 Min. kochen“ und „1 Stunde und 30 Minuten“.
-    private static func clauses(of text: String) -> [String] {
+    /// Trennt nicht in „2,5 Stunden“, „15 Min. kochen“, „1 Stunde und 30 Minuten“ und „10 – 12 Minuten“.
+    private static func clauses(of text: String) -> [(text: String, startsSentence: Bool)] {
         text.precomposedStringWithCanonicalMapping
-            .replacing(pattern: "[.,](?=\\D|$)(?!(?<=\\b(?:min|std|sek|ca)\\.)\\s*(?-i:[a-zäöü\\d]))|(?<!\\d)[.,](?=\\d)|[;:!?\\n]|(?<!\\bstunde\\s)(?<!\\bstunden\\s)\\bund\\b|\\bund\\b(?!\\s+\\d+\\s*min)|\\b(?:dann|danach|anschließend|aber|sondern)\\b", with: "\u{1}")
-            .components(separatedBy: "\u{1}")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+            .replacing(pattern: aside, with: "$2\u{1}$1\u{1}")
+            .replacing(pattern: "[()]", with: " ")
+            .replacing(pattern: "\\.(?=\\D|$)(?!(?<=\\b(?:min|std|sek|ca)\\.)\\s*(?-i:[a-zäöü\\d]))|(?<!\\d)\\.(?=\\d)|[;:!?\\n]", with: "\u{2}")
+            .replacing(pattern: ",(?=\\D|$)|(?<!\\d),(?=\\d)|(?<![\\d°]|°C)\\s+[-–—]+\\s+|\\s+[-–—]+\\s+(?!\\d)|(?<!\\bstunde\\s)(?<!\\bstunden\\s)\\bund\\b|\\bund\\b(?!\\s+\\d+\\s*min)|\\b(?:dann|danach|anschließend|aber|sondern)\\b", with: "\u{1}")
+            .components(separatedBy: "\u{2}")
+            .flatMap { sentence in
+                sentence.components(separatedBy: "\u{1}")
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .enumerated()
+                    .map { (text: $1, startsSentence: $0 == 0) }
+            }
     }
 }
 
@@ -273,7 +344,7 @@ enum Obstacle: Sendable, Equatable, CaseIterable {
         case .deepFrying: "Nicht im Gerät frittieren"
         case .tooHot: "Nicht im Gerät: über \(MonsieurCuisineLimits.maxTemperature.value) °C nötig"
         case .constantStirring: "Im Topf garen: Das Messer rührt mit"
-        case .pan: "In der Pfanne braten"
+        case .pan: "In der Pfanne zubereiten"
         case .oven, .grill, .microwave, .cutting: nil
         }
     }
@@ -297,7 +368,7 @@ enum Obstacle: Sendable, Equatable, CaseIterable {
     fileprivate func applies(to clause: String) -> Bool {
         switch self {
         case .oven:
-            clause.matches(word("ofen|ofens|backofen|backofens|backrohr|backen|backe|backt|bäckt|gebacken|überbacken|gratinieren|blech|backblech|vorheizen|umluft|oberhitze|unterhitze|heißluftfritteuse|airfryer"))
+            clause.matches(word("ofen|ofens|backofen|backofens|backrohr|backen|backe|backt|bäckt|gebacken|überbacken|gratinieren|vorheizen|umluft|oberhitze|unterhitze|heißluftfritteuse|airfryer"))
         case .grill:
             clause.matches(word("grill|grillen|grille|grillt|gegrillt"))
         case .deepFrying:
@@ -319,6 +390,21 @@ private let handTools = word("von hand|per hand|mit den händen|mit der gabel|mi
 private let panPlace = word("pfanne|bratpfanne|grillpfanne|wok")
 /// Hier spielt der nächste Vorgang womöglich im Gerät.
 private let machinePlace = word("topf|kochtopf|mixtopf|mixbehälter|kocheinsatz|dampfgaraufsatz|dampfgareinsatz|gerät|monsieur cuisine")
+private let tray = word("blech|backblech")
+private let steamAttachment = "dampfgaraufsatz|dampfgareinsatz|dampfeinsatz"
+private let steamVerbs = word("dampfgaren|dampfgart|dämpfen|dämpfe|dämpft|über dampf garen")
+private let basket = word("kocheinsatz")
+/// Was im Kocheinsatz oder Dampfgaraufsatz stattfinden kann. Schmelzen oder Köcheln gehört nicht dazu.
+private let attachmentCooking = word("garen|dünsten|dünste|dünstet|kochen|koche|kocht|weichkochen|garkochen")
+/// Der Teilsatz gehört trotz neuer Zutat zum Ort davor.
+private let backReference = word("dar(?:in|über|auf|unter)|drin|dort|dazu\\w*|hinzu\\w*|hinein\\w*|zugeben|zufügen|bestreuen|übergießen|begießen")
+/// Dann gehört die Zeit zum Warten oder zu einem Zeitpunkt, nicht zur Dauer des Arbeitsgangs.
+let otherTime = "\\b(?:vor|nach(?!\\s+(?:packung|anleitung|angabe|geschmack|belieben|bedarf))|vorher|vorab|zuvor|nachher|seit|letzten|ersten|alle\\s+(?:\\d+|paar|zwei|drei|fünf|zehn)|(?:ab|aus)?kühl\\w*|(?:ab|aus)gekühlt\\w*|ruhe\\w*|geruht\\w*|gehen|gegangen\\w*|quell\\w*|gequollen\\w*|marinier\\w*|einweich\\w*|eingeweicht\\w*|(?<!gar\\s)ziehen|gezogen\\w*|rasten|stehen|warten|wartezeit|auftauen|aufgetaut\\w*)\\b"
+/// Nebenbemerkung in Klammern mit eigenem Vorgang, z. B. „(vorher 5 Minuten abkühlen lassen)“. „(250 g)“ und „(mit Milch)“ bleiben beim Satz.
+private let aside = "\\(([^()]*(?:\\b(?:nicht|ohne|lassen)\\b|\(otherTime))[^()]*)\\)([^.,;:!?\\n()]*)"
+private let anyDuration = "\\d\\s*(?:stunden?|std|h|minuten?|min|sekunden?|sek)\\b"
+/// Großgeschriebenes, das keine Zutat ist: Maße, Geräteteile und Wörter am Satzanfang.
+private let noIngredient = word("minuten?|min|stunden?|std|sekunden?|sek|c|grad|stufe|linkslauf|temperatur|hitze|dampf|deckel|umluft|oberhitze|unterhitze|ober|ofen|backofen|backrohr|grill|mikrowelle|pfanne|bratpfanne|wok|topf|blech|backblech|backpapier|schiene|form|auflaufform|folie|alufolie|seiten?|wasser|ml|liter|l|kg|g|gramm|gerät|mixbehälter|\\w+einsatz|\\w+aufsatz|in|im|auf|den|die|das|dem|der|ein|eine|einen|alles|alle|für|bei|mit|nun|jetzt|dort|noch|nochmals?|weitere|weiter|etwa|ca|circa|mindestens|zugedeckt|abgedeckt|offen|langsam|vorsichtig|schonend|sanft|unter|zu|zum|garen|backen|dünsten|kochen|köcheln|anschließend|danach|dann|zuletzt|zunächst|zuerst|schließlich|nach|vor|während|inzwischen")
 private let leavingPlace = word("(?:aus|von|vom)\\s+(?:dem |der )?(?:ofen|backofen|grill|mikrowelle|pfanne|herd|blech)|vom herd|herausnehmen")
 private let preheating = word("vorheizen|vorgeheizt")
 /// Mehr als das leichte Anbraten, das der Hersteller nennt.
@@ -345,6 +431,13 @@ private func word(_ alternatives: String) -> String {
 extension String {
     func matches(_ pattern: String) -> Bool {
         range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Zutaten, erkannt an der Großschreibung.
+    fileprivate func nouns() -> Set<String> {
+        Set(components(separatedBy: CharacterSet.letters.inverted)
+            .filter { $0.first?.isUppercase == true && !$0.matches("^\(noIngredient)$") }
+            .map { $0.lowercased() })
     }
 
     /// Groß geschrieben ist „Braten“ meist das Fleischstück.

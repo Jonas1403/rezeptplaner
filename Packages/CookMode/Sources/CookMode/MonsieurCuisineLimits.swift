@@ -102,6 +102,7 @@ enum MonsieurCuisineLimits {
     /// édition plus nennt keine Höchstzeit.
     static let steamMaxSeconds = Sourced(60 * 60, .connect(23), .smart(68))
     static let steamWaterLiters = Sourced(1, .connect(23), .smart(70))
+    static let steamBasketWaterMilliliters = Sourced(500, .connect(24), .smart(73))
 
     /// KNETEN: Stufe fest, Drehrichtung vom Programm gesteuert.
     static let kneadSpeed = Sourced(4, .connect(25), .smart(64), .plus(27))

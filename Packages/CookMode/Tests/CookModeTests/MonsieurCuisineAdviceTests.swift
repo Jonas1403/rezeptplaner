@@ -8,7 +8,7 @@ private func advice(_ text: String, seconds: Int? = nil, thermo: ThermoStep? = n
 
 private let invalidThermo = ThermoStep(temperatureCelsius: 100, speed: 5, seconds: 300)
 
-@Test(arguments: [
+let headlineCases: [(String, Int?, String)] = [
     ("Reis 15 Minuten kochen.", 900, "100 °C · Stufe 1 · Linkslauf · 15 Min."),
     ("Brokkoli 15 Minuten dampfgaren.", 900, "Programm Dampfgaren · 15 Min."),
     ("Bei 90 °C 10 Minuten köcheln lassen.", 600, "90 °C · 10 Min. · Stufe selbst wählen"),
@@ -47,13 +47,61 @@ private let invalidThermo = ThermoStep(temperatureCelsius: 100, speed: 5, second
     ("Kartoffeln kochen, dann pürieren.", nil, "Einzeln einstellen: Kochen, Pürieren"),
     ("Zwiebel hacken und dünsten.", nil, "Einzeln einstellen: Zerkleinern, Sanftes Garen"),
     ("Teig kneten und im Ofen backen.", nil, "Im Gerät nur: Kneten"),
-    ("Das Steak scharf anbraten.", nil, "In der Pfanne braten"),
+    ("Das Steak scharf anbraten.", nil, "In der Pfanne zubereiten"),
     ("Teigbällchen frittieren.", nil, "Nicht im Gerät frittieren"),
     ("Muskatnuss mahlen.", nil, "Nicht im Gerät zerkleinern"),
     ("Zucker auf 180 °C erhitzen.", nil, "Nicht im Gerät: über 130 °C nötig"),
     ("Reis kochen, nicht umrühren.", nil, "Im Topf garen: Das Messer rührt mit"),
     ("Nudeln nicht zu weich kochen.", nil, "Einstellung selbst wählen"),
-] as [(String, Int?, String)])
+    // Temperaturen aus anderen Teilsätzen gelten nicht für kalte Arbeitsgänge
+    ("Soße auf 60 °C abkühlen lassen und pürieren.", nil, "Stufe 8"),
+    ("Hefe in 37 °C warmem Wasser auflösen, dann den Teig 2 Minuten kneten.", 120, "Programm Kneten · 2 Min."),
+    ("Mehl mit 37 °C warmem Wasser 2 Minuten verkneten.", 120, "Kneten: Temperatur und Stufe selbst wählen"),
+    // Wartezeiten sind nicht die Dauer
+    ("Vor dem Pürieren 5 Minuten abkühlen lassen.", 300, "Stufe 8"),
+    ("Nach 5 Minuten Abkühlzeit die Suppe pürieren.", 300, "Stufe 8"),
+    ("Suppe pürieren (vorher 5 Minuten abkühlen lassen).", 300, "Stufe 8"),
+    ("Suppe 5 Minuten abkühlen lassen – pürieren.", 300, "Stufe 8"),
+    ("Den Teig nach 2 Minuten Ruhezeit kneten.", 120, "Programm Kneten"),
+    ("Den 30 Minuten geruhten Teig kneten.", 1800, "Programm Kneten"),
+    ("Vor dem Dampfgaren 10 Minuten marinieren.", 600, "Programm Dampfgaren"),
+    ("Reis nach Belieben 15 Minuten kochen (nicht zu weich).", 900, "Kochen: Temperatur und Stufe selbst wählen"),
+    ("Reis (15 Minuten) kochen.", 900, "100 °C · Stufe 1 · Linkslauf · 15 Min."),
+    ("Reis (mit Möhren) kochen.", nil, "Kochen: Temperatur und Stufe selbst wählen"),
+    ("Reis (mit Milch) kochen.", nil, "Kochen: Temperatur und Stufe selbst wählen"),
+    ("Bei 95 °C 10 – 12 Minuten garen.", 600, "95 °C · 10 Min. · Stufe selbst wählen"),
+    // Stufe und Drehrichtung aus dem Rezept
+    ("Zwiebeln 5 Sekunden auf Stufe 6 zerkleinern.", 5, "Stufe 6 · 5 Sek."),
+    ("Möhren auf Stufe 6 zerkleinern.", nil, "Stufe 6"),
+    ("Sahne auf Stufe 3 steif schlagen.", nil, "Stufe 3"),
+    ("Sahne auf Stufe 4 steif schlagen.", nil, "Aufschlagen: Stufe selbst wählen"),
+    ("Reis bei 100 °C auf Stufe 1 15 Minuten kochen.", 900, "100 °C · Stufe 1 · Linkslauf · 15 Min."),
+    ("Suppe im Linkslauf pürieren.", nil, "Pürieren: Stufe selbst wählen"),
+    // Aufsätze
+    ("Gemüse in den Dampfgaraufsatz legen und 20 Minuten garen.", 1200, "Programm Dampfgaren · 20 Min."),
+    ("Brokkoli in den Dampfgaraufsatz geben, 15 Minuten dampfgaren.", 900, "Programm Dampfgaren · 15 Min."),
+    ("Gemüse in den Dampfgaraufsatz legen, Soße köcheln lassen.", nil, "Einzeln einstellen: Dampfgaren, Sanftes Garen"),
+    ("Kartoffeln in den Kocheinsatz geben und 25 Minuten kochen.", 1500, "100 °C · Stufe 1 · 25 Min."),
+    ("Kartoffeln im Kocheinsatz 25 Minuten garen.", 1500, "Stufe 1 · 25 Min. · Temperatur selbst wählen"),
+    ("Gemüse im Kocheinsatz 15 Minuten dünsten.", 900, "Stufe 1 · 15 Min. · Temperatur selbst wählen"),
+    ("Brokkoli im Kocheinsatz 15 Minuten dampfgaren.", 900, "Programm Dampfgaren · 15 Min."),
+    // Der Ort endet bei der nächsten eigenen Zutat
+    ("Auflauf backen. Soße 10 Minuten köcheln lassen.", 600, "Im Gerät nur: Sanftes Garen"),
+    ("Blech mit Backpapier auslegen, Zwiebeln 5 Minuten andünsten.", 300, "Sanftes Garen: Temperatur und Stufe selbst wählen"),
+    ("Während der Kuchen gebacken wird, Schokolade schmelzen.", nil, "Im Gerät nur: Sanftes Garen"),
+    ("Butter in der Mikrowelle schmelzen, Zwiebeln andünsten.", nil, "Im Gerät nur: Sanftes Garen"),
+    ("Öl in der Pfanne erhitzen, Zwiebeln andünsten.", nil, "In der Pfanne zubereiten"),
+    // Übliche Formulierungen
+    ("Den Reis zugedeckt 15 Minuten kochen.", 900, "100 °C · Stufe 1 · Linkslauf · 15 Min."),
+    ("Reis waschen und 15 Minuten kochen.", 900, "100 °C · Stufe 1 · Linkslauf · 15 Min."),
+    ("Rote Zwiebel hacken.", nil, "Stufe 6"),
+    ("Zwiebel schälen und fein hacken.", nil, "Stufe 6"),
+    ("Milch angießen und den Reis 15 Minuten kochen.", 900, "Kochen: Temperatur und Stufe selbst wählen"),
+    ("Bei 80 bis 90 °C 10 Minuten garen.", 600, "Sanftes Garen: Temperatur und Stufe selbst wählen"),
+    ("Bei schwacher Hitze 1 1/2 Stunden köcheln lassen.", 5400, "Sanftes Garen: Temperatur und Stufe selbst wählen"),
+]
+
+@Test(arguments: headlineCases)
 func headlineSaysWhatToDo(text: String, seconds: Int?, headline: String) {
     #expect(advice(text, seconds: seconds)?.headline == headline)
 }
@@ -61,7 +109,8 @@ func headlineSaysWhatToDo(text: String, seconds: Int?, headline: String) {
 @Test(arguments: [
     "Tomaten grob schneiden.", "Teig ruhen lassen.", "Im Ofen backen.", "Gemüse grillen.", "In der Mikrowelle erwärmen.",
     "Mit Salz abschmecken.", "Schokolade hacken.", "",
-    "In den Ofen schieben und 30 Minuten garen.", "Auf den Grill legen und 10 Minuten garen.",
+    "In den Ofen schieben und 30 Minuten garen.", "In den Ofen schieben. 30 Minuten garen.", "Topf in den Ofen stellen und 30 Minuten garen.",
+    "Auf das Blech legen und 30 Minuten garen.", "Fleisch in den Ofen schieben, Gemüse dazugeben und garen.", "Auf den Grill legen und 10 Minuten garen.",
     "Mit knusprig gerösteten Croûtons servieren.", "Knusprig servieren.", "Pfanne vom Herd nehmen.",
     "Soße in die Pfanne geben und servieren.",
     "Zwiebel mit Paprika hacken.", "Zwiebeln mit Walnüssen mahlen.", "Fleisch ohne Knochen zerkleinern.",
@@ -136,4 +185,26 @@ func hotPureeWarningIsNeverLost(text: String) {
 @Test func deviationFromTheManualIsNamed() {
     let result = advice("Fisch bei 80 °C 15 Minuten dampfgaren.", seconds: 900)
     #expect(result?.suggestion?.openPoints.map(\.text) == ["Temperatur: Im Rezept steht 80 °C, belegt ist für diesen Arbeitsgang nur 120 °C."])
+}
+
+@Test(arguments: [
+    ("Bei 80 bis 90 °C 10 Minuten garen.", 600, "Temperatur: Im Rezept steht 80 bis 90 °C."),
+    ("Bei 80 °C – 90 °C garen.", nil, "Temperatur: Im Rezept steht 80 bis 90 °C."),
+    ("Bei schwacher Hitze 1 1/2 Stunden köcheln lassen.", nil, "Dauer: Die Zeit im Schritt lässt sich diesem Arbeitsgang nicht sicher zuordnen."),
+    ("Den 30 Minuten geruhten Teig kneten.", 1800, "Dauer: Die Zeit im Schritt lässt sich diesem Arbeitsgang nicht sicher zuordnen."),
+    ("Suppe pürieren.", nil, "Dauer: steht nicht im Rezept."),
+    ("Gemüse im Kocheinsatz dünsten.", nil, "Temperatur: Die Anleitung nennt 100 °C nur als Beispiel zum Kochen."),
+    ("Sahne auf Stufe 4 steif schlagen.", nil, "Stufe: Im Rezept steht Stufe 4, die App kennt als Herstellerangabe Stufe 3."),
+    ("Zwiebeln auf Stufe 6 im Linkslauf zerkleinern.", nil, "Stufe: für diesen Arbeitsgang im Linkslauf nicht belegt."),
+    ("Suppe im Linkslauf pürieren.", nil, "Drehrichtung: Im Rezept steht Linkslauf, er geht nur bis Stufe 3."),
+    ("Mehl mit 37 °C warmem Wasser verkneten.", nil, "Temperatur: Im Rezept steht 37 °C, das beschreibt womöglich nur die Zutat."),
+] as [(String, Int?, String)])
+func openPointsSayWhatIsInTheRecipe(text: String, seconds: Int?, point: String) {
+    #expect(advice(text, seconds: seconds)?.suggestion?.openPoints.map(\.text).contains(point) == true)
+}
+
+@Test func steamingInTheBasketNeedsLessWater() {
+    let result = advice("Brokkoli im Kocheinsatz dampfgaren.")
+    #expect(result?.suggestion?.attachment == "Kocheinsatz")
+    #expect(result?.notes.first?.hasPrefix("500 ml Wasser") == true)
 }
